@@ -17,7 +17,7 @@ before it enters agent or model context.
 | Enforce | Host policy | Blocks, repairs, alerts, or logs | Deterministic application behavior |
 | Prove | Existing test runner plus Free2PA fixtures | Exercises three trust-boundary cases | Trusted loads; changed and outsider reject |
 | Prevent | GitHub Action | Repeats verification on pull requests | Merge blocked on failed provenance |
-| Review | `free2pa audit` and GPT-5.6, optional | Reviews behavioral risk in trusted text | Structured risk findings, never a trust override |
+| Review | `free2pa audit` and GPT-5.6 | Reviews behavioral risk in trusted text after provenance passes | Structured risk findings, never a trust override |
 
 ## 1. Install the implementation skill
 
@@ -196,7 +196,7 @@ real start command succeeds only with the trusted fixture.
 
 Add the Free2PA GitHub Action to pull requests and store only public
 certificates in version control. Document publisher admission and removal.
-Optionally run `free2pa audit` after deterministic verification to review what
+Run `free2pa audit` after deterministic verification to review what
 trusted instructions ask the agent to do.
 
 **Implementation is done when:** installation is reproducible, the trust group

@@ -23,7 +23,7 @@ The corrected hierarchy is:
    general contract.**
 4. **Hello World is one small reference integration showing that contract inside
    a real LLM application.**
-5. **GPT-5.6 behavioral auditing is an optional extension and Build Week proof,
+5. **GPT-5.6 behavioral auditing is an integrated extension and Build Week proof,
    not part of the cryptographic trust decision.**
 
 This hierarchy must be consistent in the live application, video, Devpost page,
@@ -205,7 +205,7 @@ own the majority of the runtime.
 | 1:10-1:35 | Enforcement policies | Show block, guarded repair, alert, log, and machine-readable evidence |
 | 1:35-2:05 | Developer toolkit | Show CLI, Node load gate, MCP, HTTP, CI, release package, and Codex skill |
 | 2:05-2:28 | Hello World reference integration | Show changed `SOUL.md` blocked before the model and signed original repaired |
-| 2:28-2:45 | Codex and GPT-5.6 | Explain Build Week implementation and optional behavioral audit |
+| 2:28-2:45 | Codex and GPT-5.6 | Explain Build Week implementation and after-provenance behavioral audit |
 | 2:45-2:58 | Research disclosure and close | Distinguish the earlier university demo and state the product promise |
 
 ### Video language rules
@@ -214,7 +214,7 @@ own the majority of the runtime.
 - Say “the Hello World reference application” when describing that example.
 - Do not use Hello World as the opening definition or closing identity.
 - State that Free2PA's cryptographic core requires no LLM.
-- State that GPT-5.6 was used to build the tool and powers optional examples.
+- State that GPT-5.6 is integrated as the behavioral audit layer after provenance verification.
 - Preserve the C2PA non-conformance disclosure.
 - Preserve Karen Kilroy's authorship and decision-making role.
 
@@ -244,7 +244,7 @@ The 15-image gallery will become toolkit-first again.
 11. Generic MCP `verify_asset`
 12. Installable Codex integration skill
 13. CLI, Node, HTTP, MCP, CI, and browser surfaces
-14. Hello World reference integration and optional GPT-5.6 audit
+14. Hello World reference integration and GPT-5.6 audit
 15. Research baseline, Build Week additions, and C2PA disclosure
 
 Only one gallery frame will center Hello World. Other frames may mention it as
@@ -404,6 +404,6 @@ Please review these proposed decisions in particular:
 3. Hello World remains available on a separate reference-integration page.
 4. One gallery frame and roughly 20-25 seconds of the video center the Hello
    World example.
-5. GPT-5.6 auditing remains optional and separate from provenance.
+5. GPT-5.6 auditing runs after provenance and remains separate from the hard gate.
 6. The repository and release remain the product; Azure remains a judge sandbox.
 7. No revised public material is deployed before this plan is approved.

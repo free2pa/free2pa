@@ -352,6 +352,27 @@ npm run demo:hello -- changed block --fake-model
 npm run demo:hello -- changed repair --fake-model</pre>
     </section>
 
+    <section class="code-grid">
+      <article class="card">
+        <h2>GPT-5.6 behavioral audit</h2>
+        <p>Free2PA's core gate does not need a model account. GPT-5.6 is used as a second layer after provenance passes: it reviews verified agent controls for prompt injection, secret access, destructive actions, exfiltration, unsafe downloads, and excessive permissions.</p>
+        <pre>export OPENAI_API_KEY="..."
+export OPENAI_MODEL="gpt-5.6"
+
+npx free2pa audit agent/SKILL.md --json</pre>
+      </article>
+
+      <article class="card">
+        <h2>Azure OpenAI deployment path</h2>
+        <p>The hosted build supports Azure OpenAI too. In production, the demo service can use a managed identity or an Azure OpenAI key; secrets stay server-side.</p>
+        <pre>export AZURE_OPENAI_ENDPOINT="https://..."
+export AZURE_OPENAI_DEPLOYMENT="free2pa-gpt-5-6"
+
+npx free2pa auditor status
+npx free2pa audit agent/SKILL.md --json</pre>
+      </article>
+    </section>
+
     <nav class="cta" aria-label="Next steps">
       <a href="/">Back to the live demo →</a>
       <a href="/how-it-works.html">See how verification works →</a>

@@ -78,8 +78,8 @@ Narration:
 
 > The included Codex skill finds the real load boundary in an existing agent
 > app and adds tests for trusted, changed, and outside-publisher cases. GPT-5.6
-> is used separately for optional behavioral audit; it never overrides the
-> deterministic trust gate.
+> is integrated as the structured behavioral audit layer after provenance; it
+> never overrides the deterministic trust gate.
 
 ## 2:50-3:00 — Close
 
@@ -96,6 +96,6 @@ Narration:
 - [ ] Changed-file block is the primary demo.
 - [ ] Outside-publisher rejection is shown as the unique trust-model point.
 - [ ] CLI / Node / MCP / CI are evidence, not separate storylines.
-- [ ] GPT-5.6 is described as optional behavioral review, not the hard gate.
+- [ ] GPT-5.6 is described as behavioral audit after provenance, not the hard gate.
 - [ ] C2PA relationship is documented in README/Devpost, not over-explained in
       the live demo.

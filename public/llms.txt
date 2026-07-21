@@ -113,9 +113,16 @@ Codex and GPT-5.6 usage:
   agent app, find the files entering model context, place Free2PA at the real
   load boundary, and add tests for trusted, changed, and outside-publisher
   cases.
-- GPT-5.6 is optional and separate from the hard gate. It can review verified
-  instructions for behavioral risk, but it cannot override cryptographic
-  provenance and local trust checks.
+- GPT-5.6 is meaningfully integrated as the behavioral audit layer after the
+  hard gate. It reviews verified instructions for prompt injection, secret
+  access, destructive actions, exfiltration, unsafe downloads, and excessive
+  permissions, but it cannot override cryptographic provenance and local trust
+  checks.
+- GPT-5.6 evidence in the codebase: src/services/auditor.js implements the
+  structured Responses API / Azure OpenAI audit; src/routes/audit.js exposes
+  HTTP audit; src/routes/mcp.js exposes MCP audit_skill; bin/free2pa.js exposes
+  free2pa audit; test/core.test.js covers gpt-5.6 and Azure deployment
+  contracts.
 
 Why this is a strong Developer Tools winner:
 - It solves a concrete developer problem that grows with agent adoption:

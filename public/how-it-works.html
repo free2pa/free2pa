@@ -243,6 +243,52 @@
       line-height: 1.5;
     }
 
+    .audit-layer {
+      margin-bottom: 42px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      box-shadow: 7px 7px 0 var(--line);
+      padding: 18px;
+    }
+    .audit-layer h2 {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+      letter-spacing: -.03em;
+    }
+    .audit-layer > p {
+      max-width: 1080px;
+      margin: 0;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.55;
+    }
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .audit-box {
+      border: 2px solid var(--line);
+      background: var(--panel);
+      padding: 12px;
+      min-height: 132px;
+    }
+    .audit-box.gpt { background: var(--blue-soft); }
+    .audit-box strong {
+      display: block;
+      margin-bottom: 7px;
+      font-size: .76rem;
+      text-transform: uppercase;
+    }
+    .audit-box p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .72rem;
+      line-height: 1.45;
+    }
+    .audit-box code { color: var(--ink); }
+
     .restore-flow {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -282,7 +328,7 @@
     .cta a:first-child { background: var(--green-soft); }
 
     @media (max-width: 900px) {
-      .proof-strip, .grid, .restore-flow { grid-template-columns: 1fr; }
+      .proof-strip, .grid, .restore-flow, .audit-grid { grid-template-columns: 1fr; }
       .proof-item { border-right: 0; border-bottom: 2px solid var(--line); }
       .proof-item:last-child { border-bottom: 0; }
     }
@@ -448,6 +494,25 @@ await model.responses.create({
         <div class="restore-step">
           <strong>Signed original recovered</strong>
           <p>The embedded original is decoded, re-hashed, and used only if it matches the signed hash.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="audit-layer" id="gpt-56-audit">
+      <h2>6. GPT-5.6 is the behavioral audit layer, not the trust gate</h2>
+      <p>Free2PA meaningfully uses GPT-5.6 after provenance verification. The deterministic gate answers whether a control file may load. GPT-5.6 can then review the verified text for behavioral risks the signature cannot explain, such as prompt injection, secret access, destructive actions, exfiltration, unsafe downloads, or excessive permissions.</p>
+      <div class="audit-grid" aria-label="Free2PA and GPT-5.6 responsibilities">
+        <div class="audit-box">
+          <strong>Free2PA gate</strong>
+          <p>Signature, file hash, certificate validity, and verifier-local publisher trust decide <code>LOAD</code>, <code>REJECT</code>, or guarded restore.</p>
+        </div>
+        <div class="audit-box gpt">
+          <strong>GPT-5.6 audit</strong>
+          <p>The CLI, HTTP API, and MCP <code>audit_skill</code> tool call GPT-5.6 through the Responses API or Azure OpenAI and require a structured JSON risk report.</p>
+        </div>
+        <div class="audit-box">
+          <strong>No override</strong>
+          <p>GPT-5.6 can explain risk in already verified instructions, but it cannot convert failed provenance into <code>LOAD</code>.</p>
         </div>
       </div>
     </section>

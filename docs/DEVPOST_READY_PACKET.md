@@ -92,8 +92,9 @@ Repository: https://github.com/free2pa/free2pa
 LLM brief: https://free2pa.org/llms.txt
 
 Codex helped build the CLI, load gate, MCP integration, tests, demo, docs,
-packaging, and submission assets. GPT-5.6 is used as optional behavioral audit;
-the provenance verifier remains the hard LOAD/REJECT authority.
+packaging, and submission assets. GPT-5.6 is meaningfully integrated as the
+behavioral audit layer after provenance; the verifier remains the hard
+LOAD/REJECT authority.
 ```
 
 ## Required Devpost fields
@@ -163,8 +164,9 @@ with the last verified signed SOUL.md until the new revision is signed.
 Then click Sign it. The local Free2PA console creates a new signed receipt.
 Run the app again to see the edited version verify and LOAD.
 
-No credentials are required for judges. The hosted demo uses a scoped Azure
-managed identity for the optional model call and does not expose API keys.
+No credentials are required for judges to run the hosted Hello World flow. GPT-5.6
+audit support runs server-side through configured OpenAI or Azure OpenAI
+credentials and never exposes API keys.
 
 Local test path:
 
@@ -235,7 +237,7 @@ Use this only if submitting through the Devpost connector:
   { "submission_field_id": 27946, "value": ["United States"] },
   { "submission_field_id": 27947, "value": "Developer Tools" },
   { "submission_field_id": 27948, "value": "https://github.com/free2pa/free2pa" },
-  { "submission_field_id": 27949, "value": "Live demo: https://free2pa.org\n\nStart with the Hello World demo. Click the green wave button to run the tiny agent. The Free2PA console shows receipt signature, file hash, certificate, and trusted-publisher checks before SOUL.md enters model context.\n\nTo test changed-file behavior, click Edit on the Free2PA verify console, flip the adjective rule from Never to Always, save, and run again. The saved revision is unsigned, so Free2PA refuses to load those changed bytes. The app continues with the last verified signed SOUL.md until the new revision is signed.\n\nThen click Sign it. The local Free2PA console creates a new signed receipt. Run the app again to see the edited version verify and LOAD.\n\nNo credentials are required for judges. The hosted demo uses a scoped Azure managed identity for the optional model call and does not expose API keys." },
+  { "submission_field_id": 27949, "value": "Live demo: https://free2pa.org\n\nStart with the Hello World demo. Click the green wave button to run the tiny agent. The Free2PA console shows receipt signature, file hash, certificate, and trusted-publisher checks before SOUL.md enters model context.\n\nTo test changed-file behavior, click Edit on the Free2PA verify console, flip the adjective rule from Never to Always, save, and run again. The saved revision is unsigned, so Free2PA refuses to load those changed bytes. The app continues with the last verified signed SOUL.md until the new revision is signed.\n\nThen click Sign it. The local Free2PA console creates a new signed receipt. Run the app again to see the edited version verify and LOAD.\n\nNo credentials are required for judges to run the hosted Hello World flow. GPT-5.6 audit support runs server-side through configured OpenAI or Azure OpenAI credentials and never exposes API keys." },
   { "submission_field_id": 27950, "value": "019f72ea-75e0-7670-8c90-48602c610d24" },
   { "submission_field_id": 27951, "value": "Install:\n\nnpm install --save-dev https://github.com/free2pa/free2pa/releases/download/v0.4.2/free2pa-0.4.2.tgz\n\nSupported platforms: macOS, Linux, Node.js 20+. No OpenAI account is required for core signing, verification, repair, load-gate, CLI, HTTP, MCP, or CI workflows.\n\nCreate a publisher, admit it locally, sign a control file, and verify before loading:\n\nnpx free2pa keygen --name \"Project Publisher\" --id project-publisher --out-dir .free2pa/private\nnpx free2pa trust add .free2pa/private/project-publisher.crt --store .free2pa/trusted-publishers --id project-publisher\nnpx free2pa sign agent/SOUL.md --cert .free2pa/private/project-publisher.crt --key .free2pa/private/project-publisher.key\nnpx free2pa verify agent/SOUL.md --trust-store .free2pa/trusted-publishers --json\n\nFor Node apps, import loadVerifiedFile from free2pa/load-gate and call it where the app reads prompts, skills, policies, or tool manifests. The same verifier is available through the CLI, HTTP API, MCP verify_asset, GitHub Action, and an installable Codex retrofit skill." }
 ]

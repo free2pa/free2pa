@@ -28,7 +28,7 @@ Narration:
 Visual:
 
 - Hello World app phone on the left.
-- Free2PA verify console phone on the right.
+- Admin device on the right.
 - Button: Say Hello.
 
 Narration:
@@ -126,7 +126,7 @@ Narration:
 Visual:
 
 - Codex skill command.
-- Optional GPT-5.6 audit note.
+- GPT-5.6 audit note.
 - LLM brief link.
 
 Narration:
@@ -134,8 +134,9 @@ Narration:
 > Codex helped turn the research prototype into this shippable developer tool:
 > CLI, load gate, MCP, tests, packaging, demo, and docs. Free2PA also includes
 > a Codex skill that can retrofit the gate into an existing agent app. GPT-5.6
-> is used separately for optional behavioral audit. It can explain risky
-> instructions, but it never overrides the cryptographic load gate.
+> is meaningfully integrated as the structured behavioral audit layer for
+> verified controls. It can explain risky instructions, but it never overrides
+> the cryptographic load gate.
 
 ## 2:43-2:52 — Close
 
@@ -160,4 +161,4 @@ Narration:
 - RESTORE + RUN + REPORT.
 - New signature required.
 - Node load gate, CLI, HTTP, MCP, CI, Codex skill.
-- GPT-5.6 audit is optional and separate.
+- GPT-5.6 audit is integrated after provenance and never overrides the gate.

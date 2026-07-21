@@ -10,12 +10,13 @@ const videoDir = resolve(outputDir, 'video');
 const sourceDir = resolve(outputDir, 'source');
 const demoShotDir = resolve(outputDir, 'demo-shots');
 const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const stillsOnly = process.argv.includes('--stills-only') || process.env.FREE2PA_STILLS_ONLY === '1';
 
 const slides = [
   {
-    title: 'Free2PA',
+    title: 'Free2PA protects agent control files.',
     kicker: 'Developer Tools',
-    line: 'C2PA-style provenance with ad-hoc verifiers, so teams can set up their own trust group around agent controls.',
+    line: 'C2PA-style provenance with ad-hoc verifiers for the files your agents load.',
     blocks: ['SOUL.md', 'AGENTS.md', 'SKILLS.md', 'TOOLS.md'],
     result: 'LOAD before context',
     shot: 'hero.png',
@@ -33,20 +34,20 @@ const slides = [
   {
     title: 'Hello World shows the product in miniature.',
     kicker: 'Live demo',
-    line: 'A tiny app reads SOUL.md, asks Free2PA to verify it, then says hello only after the load gate returns.',
-    blocks: ['👋 Say Hello', 'SOUL.md', 'model context'],
+    line: 'A tiny app reads SOUL.md, asks Free2PA to verify it, then answers hello only after the load gate returns.',
+    blocks: ['👋 Say Hello', 'SOUL.md', 'agent runtime'],
     result: 'User sees a real app',
     shot: 'hero.png',
-    narration: 'The public demo opens with a tiny Hello World agent. The left phone is the app. The right phone is the Free2PA verify console.',
+    narration: 'The public demo opens with a tiny Hello World agent. The left phone is the app. The right phone is the admin device running Free2PA verification.',
   },
   {
     title: 'The app asks one question.',
     kicker: 'Load boundary',
-    line: 'May this exact agent control file enter model context right now?',
+    line: 'May this exact agent control file enter the agent runtime right now?',
     blocks: ['current file', 'signed receipt', 'ad-hoc verifier'],
     result: 'LOAD or reject',
     shot: 'checking.png',
-    narration: 'At the load boundary, the host asks one narrow question: may this exact control file enter model context right now?',
+    narration: 'At the load boundary, the host asks one narrow question: may this exact control file enter the agent runtime right now?',
   },
   {
     title: 'Check 1: receipt signature.',
@@ -76,18 +77,18 @@ const slides = [
     narration: 'Third, it checks local publisher trust. Each team can create its own ad-hoc verifier and trust group around the control files its agents load.',
   },
   {
-    title: 'Only verified text reaches context.',
+    title: 'Only verified text reaches the agent.',
     kicker: 'Result',
     line: 'When signature, file hash, certificate, and publisher trust pass, Free2PA returns LOAD.',
     blocks: ['signature PASS', 'hash PASS', 'publisher PASS'],
     result: 'LOAD',
     shot: 'load.png',
-    narration: 'When every deterministic check passes, Free2PA returns LOAD. Only then can the verified control file reach the model.',
+    narration: 'When every deterministic check passes, Free2PA returns LOAD. Only then can the verified control file reach the agent.',
   },
   {
     title: 'The agent replies after the gate.',
     kicker: 'Visible proof',
-    line: 'The user sees the Hello World response. The provenance check happened before the model saw SOUL.md.',
+    line: 'The user sees the Hello World response. The provenance check happened before the app consumed SOUL.md.',
     blocks: ['verified SOUL.md', 'agent reply', 'safe context'],
     result: 'Hello, vibrant world!',
     shot: 'load.png',
@@ -96,7 +97,7 @@ const slides = [
   {
     title: 'Saving an edit is not approval.',
     kicker: 'Approval semantics',
-    line: 'The demo editor can flip one control word from Never to Always. That saved revision is unsigned until the local console signs it.',
+    line: 'The demo flips one control word from Never to Always. The saved revision is unsigned until it is signed.',
     blocks: ['Never → Always', 'saved locally', 'not signed'],
     result: 'New signature required',
     shot: 'edit.png',
@@ -112,9 +113,9 @@ const slides = [
     narration: 'On the next run, the signature and publisher can still be valid, but the file hash fails because the file changed after signing.',
   },
   {
-    title: 'Repair uses the signed original.',
+    title: 'Guarded repair uses the signed original.',
     kicker: 'Restore + report',
-    line: 'For critical files, the host can restore the exact approved original embedded in the trusted receipt and report the rejected edit.',
+    line: 'For critical files, the host restores the signed original and reports the rejected edit.',
     blocks: ['restore signed original', 'preserve evidence', 'run verified file'],
     result: 'RESTORE + RUN + REPORT',
     shot: 'restored.png',
@@ -123,7 +124,7 @@ const slides = [
   {
     title: 'Intentional edits get a new receipt.',
     kicker: 'Trusted approval',
-    line: 'If the change is intended, the local Free2PA console signs a new receipt. The new version can then LOAD.',
+    line: 'If the change is intended, the local Free2PA console signs a new receipt. The new version can LOAD.',
     blocks: ['local key', 'new receipt', 'trusted publisher'],
     result: 'Approved revision',
     shot: 'signed.png',
@@ -132,7 +133,7 @@ const slides = [
   {
     title: 'Install where your app reads files.',
     kicker: 'Developer toolkit',
-    line: 'Add trusted publisher certificates around your agent controls, then verify them through Node, CLI, HTTP, MCP, CI, or Codex.',
+    line: 'Add trusted publisher certificates around your agent controls, then verify through Node, CLI, HTTP, MCP, CI, or Codex.',
     blocks: ['loadVerifiedFile()', 'free2pa verify', 'MCP verify_asset', 'GitHub Action', 'Codex skill'],
     result: 'Ship the load gate',
     shot: 'install.png',
@@ -145,7 +146,7 @@ const slides = [
     blocks: ['Codex implementation', 'GPT-5.6 audit', 'cryptographic gate'],
     result: 'Developer Tools category',
     shot: 'llm-brief.png',
-    narration: 'Codex helped turn the prototype into a shippable developer tool: CLI, load gate, MCP, tests, demo, docs, and packaging. GPT 5.6 is optional behavioral audit. It explains risk, but the provenance gate decides LOAD or reject.',
+    narration: 'Codex helped turn the prototype into a shippable developer tool: CLI, load gate, MCP, tests, demo, docs, and packaging. GPT 5.6 is the after-provenance behavioral audit layer. It explains risk, but the provenance gate decides LOAD or reject.',
   },
 ];
 
@@ -325,13 +326,13 @@ async function renderWithChrome(svgPath, pngPath, width, height) {
 }
 
 await rm(stillDir, { recursive: true, force: true });
-await rm(videoDir, { recursive: true, force: true });
+if (!stillsOnly) await rm(videoDir, { recursive: true, force: true });
 await rm(sourceDir, { recursive: true, force: true });
 await rm(resolve(outputDir, 'Free2PA-Devpost-15-stills.zip'), { force: true });
 await rm(resolve(outputDir, 'Free2PA-Devpost-contact-sheet.png'), { force: true });
-await rm(resolve(outputDir, 'Free2PA-Devpost-demo.mp4'), { force: true });
+if (!stillsOnly) await rm(resolve(outputDir, 'Free2PA-Devpost-demo.mp4'), { force: true });
 await mkdir(stillDir, { recursive: true });
-await mkdir(videoDir, { recursive: true });
+if (!stillsOnly) await mkdir(videoDir, { recursive: true });
 await mkdir(sourceDir, { recursive: true });
 
 const stillPaths = [];
@@ -341,14 +342,16 @@ for (let index = 0; index < slides.length; index += 1) {
   const name = `${number}-${slug(slides[index].title)}`;
   const stillSvg = resolve(sourceDir, `${name}-still.svg`);
   const stillPng = resolve(stillDir, `${name}.png`);
-  const videoSvg = resolve(sourceDir, `${name}-video.svg`);
-  const videoPng = resolve(videoDir, `${name}.png`);
   await writeFile(stillSvg, renderSlide(slides[index], index, { width: 1800, height: 1200 }));
-  await writeFile(videoSvg, renderSlide(slides[index], index, { width: 1920, height: 1080, video: true }));
   await renderWithChrome(stillSvg, stillPng, 1800, 1200);
-  await renderWithChrome(videoSvg, videoPng, 1920, 1080);
+  if (!stillsOnly) {
+    const videoSvg = resolve(sourceDir, `${name}-video.svg`);
+    const videoPng = resolve(videoDir, `${name}.png`);
+    await writeFile(videoSvg, renderSlide(slides[index], index, { width: 1920, height: 1080, video: true }));
+    await renderWithChrome(videoSvg, videoPng, 1920, 1080);
+    videoFramePaths.push(videoPng);
+  }
   stillPaths.push(stillPng);
-  videoFramePaths.push(videoPng);
   console.log(`rendered ${basename(stillPng)}`);
 }
 
@@ -365,33 +368,44 @@ await run('ffmpeg', [
 const narration = `${slides.map((slide) => slide.narration).join(' ')} Free2PA gives agent developers a simple rule: signed and trusted control files load; changed or untrusted files do not.`;
 const narrationPath = resolve(videoDir, 'Free2PA-demo-narration.txt');
 const audioPath = resolve(videoDir, 'Free2PA-demo-narration.wav');
-await writeFile(narrationPath, narration);
-await synthesizeWithAzureSpeech({ text: narration, outputPath: audioPath });
+if (!stillsOnly) {
+  await writeFile(narrationPath, narration);
+  await synthesizeWithAzureSpeech({ text: narration, outputPath: audioPath });
 
-const concatPath = resolve(videoDir, 'slideshow.txt');
-const duration = 11.4;
-const concat = videoFramePaths
-  .map((framePath) => `file '${framePath.replaceAll("'", "'\\''")}'\nduration ${duration}`)
-  .join('\n') + `\nfile '${videoFramePaths.at(-1).replaceAll("'", "'\\''")}'\n`;
-await writeFile(concatPath, concat);
+  const concatPath = resolve(videoDir, 'slideshow.txt');
+  const duration = 11.4;
+  const concat = videoFramePaths
+    .map((framePath) => `file '${framePath.replaceAll("'", "'\\''")}'\nduration ${duration}`)
+    .join('\n') + `\nfile '${videoFramePaths.at(-1).replaceAll("'", "'\\''")}'\n`;
+  await writeFile(concatPath, concat);
 
-await run('ffmpeg', [
-  '-y',
-  '-f', 'concat',
-  '-safe', '0',
-  '-i', concatPath,
-  '-i', audioPath,
-  '-vf', 'fps=30,format=yuv420p',
-  '-c:v', 'libx264',
-  '-preset', 'medium',
-  '-crf', '18',
-  '-c:a', 'aac',
-  '-b:a', '160k',
-  '-shortest',
-  '-movflags', '+faststart',
-  resolve(outputDir, 'Free2PA-Devpost-demo.mp4'),
-]);
+  await run('ffmpeg', [
+    '-y',
+    '-f', 'concat',
+    '-safe', '0',
+    '-i', concatPath,
+    '-i', audioPath,
+    '-vf', 'fps=30,format=yuv420p',
+    '-c:v', 'libx264',
+    '-preset', 'medium',
+    '-crf', '18',
+    '-c:a', 'aac',
+    '-b:a', '160k',
+    '-shortest',
+    '-movflags', '+faststart',
+    resolve(outputDir, 'Free2PA-Devpost-demo.mp4'),
+  ]);
+}
 
 await run('zip', ['-j', resolve(outputDir, 'Free2PA-Devpost-15-stills.zip'), ...stillPaths]);
+await writeFile(resolve(outputDir, 'Free2PA-Devpost-Stills-Upload-Order.md'), `# Free2PA Devpost stills upload order
+
+Upload these 15 PNGs from \`artifacts/devpost-ready/stills/\` in filename order.
+
+${slides.map((slide, index) => {
+  const number = String(index + 1).padStart(2, '0');
+  return `${number}. **${slide.title}** — ${slide.line}`;
+}).join('\n')}
+`);
 
 console.log(`\nAssets written to ${outputDir}`);

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Free2PA | Hello World app</title>
-  <meta name="description" content="A real model example: Free2PA verifies signed agent control files before they enter model context.">
+  <meta name="description" content="Free2PA verifies signed agent control files before they enter model context.">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable Free2PA brief">
   <link rel="alternate" type="text/markdown" href="/llm-evaluation.md" title="LLM evaluation brief">
   <link rel="icon" href="/free2pa-mark.svg" type="image/svg+xml">
@@ -533,6 +533,38 @@
       position: relative;
       z-index: 1;
     }
+    .soul-panel.is-focused {
+      animation: soulFocusPulse 1.8s ease-in-out both;
+    }
+    .soul-panel.is-focused::after {
+      content: "SOUL.md";
+      position: absolute;
+      right: 12px;
+      top: 10px;
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      background: var(--yellow);
+      color: var(--ink);
+      box-shadow: 3px 3px 0 var(--line);
+      padding: 5px 9px;
+      font-size: .68rem;
+      font-weight: 950;
+      text-transform: uppercase;
+      pointer-events: none;
+      animation: soulFocusTag 1.8s ease-in-out both;
+    }
+    .soul-panel.is-focused-sign::after {
+      background: var(--green-soft);
+    }
+    @keyframes soulFocusPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(76, 125, 255, 0); outline: 0 solid transparent; }
+      12%, 82% { box-shadow: 0 0 0 7px rgba(76, 125, 255, .52), 7px 7px 0 var(--line); outline: 3px solid var(--blue); }
+      42% { box-shadow: 0 0 0 11px rgba(255, 228, 92, .72), 7px 7px 0 var(--line); outline: 3px solid var(--line); }
+    }
+    @keyframes soulFocusTag {
+      0%, 100% { opacity: 0; transform: translateY(-6px) scale(.96); }
+      12%, 82% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .file-heading {
       display: flex;
       justify-content: space-between;
@@ -777,7 +809,7 @@
     }
     .below {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
       margin-bottom: 48px;
     }
@@ -814,7 +846,7 @@
     <a class="brand" href="/" aria-label="Free2PA home">
       <img src="/free2pa-mark.svg" alt="">
       <span>Free2PA</span>
-      <span>Real model example</span>
+      <span>Live verification demo</span>
     </a>
     <nav class="nav" aria-label="Project links">
       <a aria-current="page" href="/">Hello World demo</a>
@@ -866,10 +898,10 @@
       </div>
 
       <div>
-        <p class="device-label">Free2PA verify console</p>
+        <p class="device-label">Admin device</p>
         <aside class="guard-window" id="verifyConsole">
           <div class="window-bar">
-            <span>Free2PA verify console</span>
+            <span>Admin device</span>
             <span id="guardState">ready</span>
           </div>
           <div class="guard-body">
@@ -969,6 +1001,10 @@
       <div class="note">
         <h2>Where to add this in your app</h2>
         <p>Put <code>loadVerifiedFile()</code>, the CLI, or MCP <code>verify_asset</code> exactly where your app reads prompts, skills, policies, or tool files. <a href="/install.html">See this installed in Hello World.</a></p>
+      </div>
+      <div class="note">
+        <h2>Where GPT-5.6 fits</h2>
+        <p>Free2PA's hard gate is provenance: signature, hash, certificate, and local trust. After a file passes, GPT-5.6 can run as a structured behavioral auditor for prompt injection, secret access, destructive actions, exfiltration, and excessive permissions. <a href="/how-it-works.html#gpt-56-audit">See the audit layer.</a></p>
       </div>
     </section>
   </main>
@@ -1221,8 +1257,23 @@
       }
     }
 
+    function flashSoulFocus(kind = 'edit') {
+      const panel = document.querySelector('.soul-panel');
+      if (!panel) return;
+      panel.classList.remove('is-focused', 'is-focused-sign');
+      void panel.offsetWidth;
+      if (kind === 'sign') panel.classList.add('is-focused-sign');
+      panel.classList.add('is-focused');
+      window.clearTimeout(panel._soulFocusTimer);
+      panel._soulFocusTimer = window.setTimeout(() => {
+        panel.classList.remove('is-focused', 'is-focused-sign');
+      }, 1900);
+    }
+    window.__free2paFocusSoul = flashSoulFocus;
+
     function startSoulEdit() {
       renderControlledSoulEditor(currentSoulText());
+      flashSoulFocus('edit');
       byId('soulText').hidden = true;
       byId('soulEditor').hidden = true;
       byId('soulControlledEditor').hidden = false;
@@ -1247,6 +1298,7 @@
 
     async function signSoulEdit() {
       if (savedSoulText === null) return;
+      flashSoulFocus('sign');
       const button = byId('signSoul');
       button.disabled = true;
       button.textContent = 'Signing…';
@@ -1329,9 +1381,9 @@
 
       for (const [id, status, label] of steps) {
         startStep(id, 'checking');
-        await sleep(360);
+        await sleep(60);
         setStep(id, status, label);
-        await sleep(160);
+        await sleep(30);
       }
     }
 

@@ -14,7 +14,7 @@ const segments = [
   {
     at: 0,
     voice: 'en-US-Andrew:DragonHDLatestNeural',
-    text: 'This is a demo of Free too pee ay in a Hello World agent. It brings C two P A style provenance to agent control files. Built with Codex 5.6 and 5.5.',
+    text: 'This is Free too pee ay in a Hello World agent. It brings C two P A style provenance to agent control files. Codex 5.6 and 5.5 helped build the CLI, demo, tests, packaging, and docs.',
   },
   {
     at: 12.1,
@@ -34,7 +34,7 @@ const segments = [
   {
     at: 25.9,
     voice: 'en-US-Andrew:DragonHDLatestNeural',
-    text: 'The verifier restores the last signed file before GPT 5.6 sees the changed text, and reports the unsigned edit.',
+    text: 'The verifier restores the last signed file before any agent or model can consume the unsigned edit, and reports the change.',
   },
   {
     at: 36.0,
@@ -44,7 +44,7 @@ const segments = [
   {
     at: 39.4,
     voice: 'en-US-Andrew:DragonHDLatestNeural',
-    text: 'Then it becomes the trusted version until another signed edit is in place. GPT 5.6 follows the newly signed control file.',
+    text: 'Then it becomes the trusted version until another signed edit is in place. Separately, GPT 5.6 is integrated as a structured behavioral auditor for verified control files.',
   },
   {
     at: 50.8,
@@ -54,7 +54,7 @@ const segments = [
   {
     at: 53.6,
     voice: 'en-US-Andrew:DragonHDLatestNeural',
-    text: 'Anyone in your ad hoc trust network. You decide who you trust. That is the free in Free too pee ay. Try the demo yourself at free too pee ay [break] dot org.',
+    text: 'Anyone in your ad hoc trust network. You decide who you trust. GPT 5.6 can explain behavioral risk, but it cannot override the gate. Try the demo yourself at free too pee ay [break] dot org.',
   },
 ];
 
@@ -130,13 +130,26 @@ async function synthesizeWithAzureSpeech({ text, voice: segmentVoice, outputPath
 }
 
 const segmentPaths = [];
+const segmentDurations = [];
 for (const [index, segment] of segments.entries()) {
   const segmentPath = resolve(outputDir, `Free2PA-Hello-World-live-demo-voiceover-${String(index + 1).padStart(2, '0')}.wav`);
   await synthesizeWithAzureSpeech({ text: segment.text, voice: segment.voice, outputPath: segmentPath });
   segmentPaths.push(segmentPath);
+  segmentDurations.push(await duration(segmentPath));
 }
 
-const filterInputs = segments
+const scheduledSegments = [];
+let previousEnd = 0;
+const narrationGapSeconds = 0.45;
+for (const [index, segment] of segments.entries()) {
+  const scheduledAt = index === 0
+    ? segment.at
+    : Math.max(segment.at, previousEnd + narrationGapSeconds);
+  scheduledSegments.push({ ...segment, at: scheduledAt });
+  previousEnd = scheduledAt + segmentDurations[index];
+}
+
+const filterInputs = scheduledSegments
   .map((segment, index) => `[${index}:a]loudnorm=I=-16:TP=-2:LRA=9,afade=t=in:st=0:d=0.08,areverse,afade=t=in:st=0:d=0.08,areverse,adelay=${Math.round(segment.at * 1000)}|${Math.round(segment.at * 1000)}[a${index}]`)
   .join(';');
 const mixedInputs = segments.map((_, index) => `[a${index}]`).join('');
@@ -209,6 +222,12 @@ console.log(JSON.stringify({
   outputVideo,
   audioPath,
   musicPath: existsSync(musicPath) ? musicPath : null,
+  narrationSchedule: scheduledSegments.map((segment, index) => ({
+    index: index + 1,
+    at: Number(segment.at.toFixed(2)),
+    duration: Number(segmentDurations[index].toFixed(2)),
+    end: Number((segment.at + segmentDurations[index]).toFixed(2)),
+  })),
   videoDuration,
   audioDuration,
   finalDuration,

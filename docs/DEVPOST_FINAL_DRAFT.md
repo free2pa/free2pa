@@ -85,7 +85,7 @@ verified signed file.
 ## Live demo story
 
 The public demo opens with a tiny Hello World agent. The left phone is the app
-the user is trying to run. The right phone is the local Free2PA verify console.
+the user is trying to run. The right phone is the admin device running local Free2PA verification.
 
 The agent wants to load `SOUL.md`. Free2PA checks the receipt beside it:
 
@@ -229,7 +229,7 @@ The release includes:
 - a Codex skill that retrofits Free2PA into existing agent apps;
 - a Hello World reference integration;
 - automated tests for signing, tampering, trust, repair, CLI behavior, MCP,
-  HTTP behavior, and optional GPT-5.6 audit contracts.
+  HTTP behavior, and GPT-5.6 audit contracts.
 
 ## How Codex and GPT-5.6 were used
 
@@ -247,12 +247,12 @@ repository and ask Codex to find the real files entering model context, identify
 the load boundary, add a fail-closed Free2PA gate, and write tests for trusted,
 changed, and outside-publisher cases.
 
-GPT-5.6 is optional and deliberately separate from the hard trust gate.
-Cryptography decides whether a control file may load. GPT-5.6 can separately
-review verified instructions for behavioral risk such as prompt injection,
-secret access, destructive actions, exfiltration, unsafe downloads, or excessive
-permissions. GPT-5.6 can explain risk, but it cannot turn a failed provenance
-check into `LOAD`.
+GPT-5.6 is meaningfully integrated as the behavioral audit layer after the hard
+trust gate. Cryptography decides whether a control file may load. GPT-5.6 can
+separately review verified instructions for behavioral risk such as prompt
+injection, secret access, destructive actions, exfiltration, unsafe downloads,
+or excessive permissions. GPT-5.6 can explain risk, but it cannot turn a failed
+provenance check into `LOAD`.
 
 ## Challenges
 
@@ -360,8 +360,9 @@ To test the changed-file behavior, edit the signed `SOUL.md` control word from
 Free2PA rejects the changed bytes and the app continues with the last verified
 signed file until the new revision is signed.
 
-No credentials are required for judges. The hosted demo uses a scoped Azure
-managed identity for its optional model call and does not expose API keys.
+No credentials are required for judges to run the hosted Hello World flow.
+GPT-5.6 audit support runs through server-side OpenAI or Azure OpenAI
+configuration and does not expose API keys.
 
 Local test path:
 

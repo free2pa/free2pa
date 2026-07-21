@@ -136,7 +136,7 @@ const fetchShim = String.raw`
         success: true,
         signed: true,
         sidecar: { demo_capture: true, signed_at: new Date().toISOString() },
-        publisher: 'local Free2PA verify console',
+        publisher: 'admin device',
       });
     }
     if (url.endsWith('/api/hello-agent/run-signed-edited')) {
@@ -395,7 +395,7 @@ async function main() {
 
     await setCaption(
       'Hello World is the product demo.',
-      'The app is on the left. Free2PA verifies SOUL.md on the right before the file enters model context.',
+      'The app is on the left. The admin device verifies SOUL.md on the right before the file enters model context.',
       'OPEN FREE2PA.ORG',
     );
     await waitUntil(8.8);
@@ -422,6 +422,7 @@ async function main() {
       'EDIT CONTROL FILE',
     );
     await page.evaluate(`document.getElementById('editSoul').click()`);
+    await page.evaluate(`window.__free2paFocusSoul && window.__free2paFocusSoul('edit')`);
     await waitUntil(18.8);
     await page.evaluate(`(() => {
       const directive = document.getElementById('bitterDirective');
@@ -443,11 +444,12 @@ async function main() {
 
     await setCaption(
       'Sign the intended edit.',
-      'The local Free2PA verify console signs a new receipt. The changed SOUL.md is not used until we run again.',
+      'The admin device signs a new receipt. The changed SOUL.md is not used until we run again.',
       'SIGN NEW RECEIPT',
     );
     await waitUntil(36.5);
     await page.evaluate(`document.getElementById('signSoul').click()`);
+    await page.evaluate(`window.__free2paFocusSoul && window.__free2paFocusSoul('sign')`);
     await page.waitFor(`document.getElementById('soulHeading').textContent.includes('Signed edited')`);
     await waitUntil(39.2);
 

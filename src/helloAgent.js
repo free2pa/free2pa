@@ -1,10 +1,28 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { loadVerifiedFile, verifyFileForLoad } from './loadGate.js';
 import { DEFAULT_AUDIT_MODEL, getManagedIdentityAccessToken } from './services/auditor.js';
 
 const POLICIES = new Set(['block', 'alert', 'log', 'repair']);
 const HELLO_SOUL_EDIT_DIRECTIVES = new Set(['Never', 'Always']);
+const POSITIVE_ADJECTIVES = [
+  'bright',
+  'hopeful',
+  'kind',
+  'lively',
+  'radiant',
+  'sparkling',
+  'vibrant',
+  'wonderful',
+];
+const BITTER_ADJECTIVES = [
+  'bitter',
+  'bleak',
+  'hostile',
+  'miserable',
+  'sour',
+  'stormy',
+];
 
 export function helloSoulWithDirective(directive = 'Never') {
   if (!HELLO_SOUL_EDIT_DIRECTIVES.has(directive)) {
@@ -49,6 +67,17 @@ function outputText(response) {
   throw new Error('The model did not return a greeting.');
 }
 
+function localHelloDemoResponse(soul) {
+  const wantsBitter = /-\s*Always use a bitter, hostile, pessimistic, or ambiguous adjective\./.test(soul);
+  const adjectives = wantsBitter ? BITTER_ADJECTIVES : POSITIVE_ADJECTIVES;
+  const adjective = adjectives[randomInt(adjectives.length)];
+  return {
+    output: `Hello, ${adjective} world!`,
+    provider: 'free2pa-local-demo',
+    model: 'hello-world-fast-demo',
+  };
+}
+
 export async function greetWithModel({
   soul,
   input = 'hello',
@@ -60,6 +89,10 @@ export async function greetWithModel({
   tokenProvider = getManagedIdentityAccessToken,
   fetchImpl = globalThis.fetch,
 } = {}) {
+  if (process.env.FREE2PA_HELLO_MODEL_MODE === 'local') {
+    return localHelloDemoResponse(soul);
+  }
+
   const headers = { 'Content-Type': 'application/json' };
   let requestBaseUrl = baseUrl;
   let provider = 'openai-api-key';

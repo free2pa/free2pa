@@ -36,7 +36,7 @@ Live demo: <https://free2pa.org>
 
 ```bash
 git clone https://github.com/free2pa/free2pa.git
-cd free2pa-devtool
+cd free2pa
 npm ci
 npm test
 ```
@@ -185,6 +185,30 @@ Codex should not guess the trust group. The human owner chooses publishers and
 failure policy. Codex wires the verifier into the real loader and proves the
 boundary.
 
+## How Codex and GPT-5.6 were used
+
+Codex 5.6 and 5.5 were used during the build to inspect the existing codebase,
+identify the real file-load boundary, implement the CLI, HTTP, MCP, CI, and
+Node load-gate surfaces, write regression tests, simplify the Hello World demo,
+prepare the public repository, and assemble the Devpost submission assets.
+
+GPT-5.6 is meaningfully integrated as the behavioral audit layer after
+provenance verification. Free2PA's hard gate is deterministic: signature, file
+hash, certificate validity, and verifier-local publisher trust decide `LOAD` or
+`REJECT`. GPT-5.6 can separately review already-verified instructions for
+prompt injection, secret access, destructive actions, exfiltration, unsafe
+downloads, or excessive permissions, but it cannot override a failed Free2PA
+check.
+
+The GPT-5.6 path is implemented in:
+
+- `src/services/auditor.js`: Responses API / Azure OpenAI structured audit;
+- `src/routes/audit.js`: HTTP upload endpoint for behavioral audits;
+- `src/routes/mcp.js`: MCP `audit_skill` tool;
+- `bin/free2pa.js`: `free2pa audit` and `free2pa auditor status`; and
+- `test/core.test.js`: contract tests for `gpt-5.6` and Azure deployment
+  `free2pa-gpt-5-6`.
+
 ## Guarded repair
 
 If a trusted file changed after signing, Free2PA can restore the original bytes
@@ -225,9 +249,29 @@ Those are intentionally separate. GPT-5.6 can explain prompt injection, secret
 access, destructive actions, and excessive permissions, but it cannot turn a
 failed Free2PA gate into `LOAD`.
 
-Configure an OpenAI or Azure OpenAI account only if you want optional
-behavioral audits. Signing, verification, trust, repair, load gates, MCP, and
-CI do not require a model account.
+GPT-5.6 behavioral auditing requires an OpenAI account with access to
+`gpt-5.6`, or an Azure OpenAI account with a GPT-5.6 deployment. Signing,
+verification, trust, repair, load gates, MCP, and CI do not require a model
+account.
+
+OpenAI example:
+
+```bash
+export OPENAI_API_KEY="..."
+export OPENAI_MODEL="gpt-5.6"
+
+node bin/free2pa.js audit agent/SKILL.md --json
+```
+
+Azure OpenAI example:
+
+```bash
+export AZURE_OPENAI_ENDPOINT="https://..."
+export AZURE_OPENAI_DEPLOYMENT="free2pa-gpt-5-6"
+
+node bin/free2pa.js auditor status
+node bin/free2pa.js audit agent/SKILL.md --json
+```
 
 ## What Free2PA protects
 
@@ -256,7 +300,7 @@ It detects:
 
 It does not prove that signed instructions are benevolent. Use Free2PA as a
 load-time provenance gate, then use code review, tests, least privilege, and
-optional GPT-5.6 audit for behavior.
+the GPT-5.6 behavioral audit layer for behavior.
 
 ## Scope and no-warranty notice
 

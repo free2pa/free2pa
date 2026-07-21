@@ -94,7 +94,8 @@ verify_asset(content, sidecar) -> LOAD | REJECT
 
 ## What GPT-5.6 does
 
-GPT-5.6 is optional and deliberately separate.
+GPT-5.6 is meaningfully integrated as the behavioral audit layer after
+provenance passes, and deliberately separate from the hard gate.
 
 Free2PA's hard gate is deterministic: signature, hash, certificate window, and
 local publisher trust. GPT-5.6 can review behavioral risk in a verified skill,

@@ -312,12 +312,22 @@ A developer can use that skill in another agent repository to ask Codex to find
 the real files entering model context, identify the load boundary, install the
 Free2PA gate, and add tests for trusted, changed, and outside-publisher cases.
 
-GPT-5.6 is used as an optional behavioral auditor, not as the source of truth
-for load decisions. The hard gate is deterministic cryptographic verification.
-GPT-5.6 can review already-verified instructions for behavioral risks such as
-prompt injection, secret access, exfiltration, destructive actions, unsafe
-downloads, or excessive permissions. GPT-5.6 cannot turn a failed Free2PA check
-into `LOAD`.
+GPT-5.6 is meaningfully integrated as the behavioral audit layer, not as the
+source of truth for load decisions. The hard gate is deterministic
+cryptographic verification. GPT-5.6 can review already-verified instructions
+for behavioral risks such as prompt injection, secret access, exfiltration,
+destructive actions, unsafe downloads, or excessive permissions. GPT-5.6 cannot
+turn a failed Free2PA check into `LOAD`.
+
+Concrete GPT-5.6 evidence in the repository:
+
+- `src/services/auditor.js` implements the structured Responses API / Azure
+  OpenAI audit call.
+- `src/routes/audit.js` exposes the HTTP audit endpoint.
+- `src/routes/mcp.js` exposes the MCP `audit_skill` tool.
+- `bin/free2pa.js` exposes `free2pa audit` and `free2pa auditor status`.
+- `test/core.test.js` covers both `gpt-5.6` and the Azure deployment contract
+  `free2pa-gpt-5-6`.
 
 ## Why this should score highly
 

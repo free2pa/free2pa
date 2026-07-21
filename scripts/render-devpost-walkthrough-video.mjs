@@ -13,7 +13,7 @@ const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 const frames = [
   {
     title: '1. Open the live Free2PA demo.',
-    subtitle: 'The left phone is the Hello World agent. The right phone is the local Free2PA verify console.',
+    subtitle: 'The left phone is the Hello World agent. The right phone is the admin device running local Free2PA verification.',
     shot: 'hero.png',
     footer: 'Judge action: open free2pa.org',
   },

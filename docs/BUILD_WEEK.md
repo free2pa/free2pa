@@ -130,7 +130,8 @@ Delivered additions:
   provenance and trust features run with no model account. Operators can bring
   their own OpenAI, Azure OpenAI, or OpenAI-compatible account, or install a
   provider module for another hosted or local LLM. Provider output remains an
-  optional behavioral report and cannot change a deterministic load decision.
+  after-provenance behavioral report and cannot change a deterministic load
+  decision.
 - Built a minimal Azure-hosted Hello World agent whose signed `SOUL.md` permits
   only optimistic greetings. The live comparison shows an unchecked bitter
   edit reaching the model, the same edit being blocked before protected
