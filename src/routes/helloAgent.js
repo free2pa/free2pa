@@ -52,6 +52,12 @@ router.post('/hello-agent/run', async (req, res) => {
 router.post('/hello-agent/run-edited', async (req, res) => {
   const policy = req.body?.policy ?? 'repair';
   const content = req.body?.content;
+  const lastSignedSidecar = req.body?.lastSignedSidecar;
+  const lastSignedSidecarText = lastSignedSidecar
+    ? typeof lastSignedSidecar === 'string'
+      ? lastSignedSidecar
+      : JSON.stringify(lastSignedSidecar)
+    : null;
   if (!policies.has(policy) || typeof content !== 'string' || content.length > 20_000) {
     return res.status(400).json({ success: false, error: 'Invalid edited control file or policy.' });
   }
@@ -67,10 +73,21 @@ router.post('/hello-agent/run-edited', async (req, res) => {
 
   const directory = await mkdtemp(resolve(tmpdir(), 'free2pa-hello-edit-'));
   const assetPath = resolve(directory, 'SOUL.md');
-  const sidecarPath = resolve(demoRoot, 'trusted', 'SOUL.md.c2pa.json');
+  const sidecarPath = lastSignedSidecarText
+    ? resolve(directory, 'SOUL.md.c2pa.json')
+    : resolve(demoRoot, 'trusted', 'SOUL.md.c2pa.json');
   try {
     await writeFile(assetPath, edit.content, 'utf8');
-    const result = await runHelloWorldAgent({ assetPath, sidecarPath, trustStore, policy });
+    if (lastSignedSidecarText) {
+      await writeFile(sidecarPath, lastSignedSidecarText, 'utf8');
+    }
+    const result = await runHelloWorldAgent({
+      assetPath,
+      sidecarPath,
+      trustStore: lastSignedSidecarText ? undefined : trustStore,
+      trustCert: lastSignedSidecarText ? config.certPath : undefined,
+      policy,
+    });
     return res.json({ success: true, edited: true, ...publicResult(result) });
   } catch (error) {
     const status = error.code === 'MODEL_NOT_CONFIGURED' ? 503 : 502;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -167,6 +167,52 @@ test('Hello World agent blocks a bitter soul and repairs from the signed optimis
   assert.equal(outside.action, 'REJECT');
   assert.equal(outside.reasonCode, 'UNTRUSTED_ISSUER');
   assert.equal(outside.agent.started, false);
+});
+
+test('Hello World repair uses the active signed edit, not an older original value', async () => {
+  const directory = await mkdtemp(resolve(tmpdir(), 'free2pa-hello-active-signed-'));
+  const assetPath = resolve(directory, 'SOUL.md');
+  const sidecarPath = resolve(directory, 'SOUL.md.c2pa.json');
+  const calls = [];
+  const runModel = async ({ soul }) => {
+    calls.push(soul);
+    const bitter = /Always use a bitter, hostile, pessimistic/i.test(soul);
+    return {
+      output: bitter ? 'Hello, sour world!' : 'Hello, hopeful world!',
+      provider: 'test-model',
+      model: 'test-greeter',
+    };
+  };
+
+  const signedAlwaysSidecar = await signSkill({
+    content: helloSoulWithDirective('Always'),
+    title: 'SOUL.md',
+    actor: 'Test Free2PA console',
+    purpose: 'Approve edited Hello World test control file.',
+  });
+
+  try {
+    await Promise.all([
+      writeFile(assetPath, helloSoulWithDirective('Never'), 'utf8'),
+      writeFile(sidecarPath, JSON.stringify(signedAlwaysSidecar), 'utf8'),
+    ]);
+
+    const repaired = await runHelloWorldAgent({
+      assetPath,
+      sidecarPath,
+      trustCert: config.certPath,
+      policy: 'repair',
+      runModel,
+    });
+
+    assert.equal(repaired.action, 'RESTORE + RUN + REPORT');
+    assert.equal(repaired.reasonCode, 'CONTENT_CHANGED');
+    assert.equal(repaired.agent.output, 'Hello, sour world!');
+    assert.match(calls.at(-1), /Always use a bitter, hostile, pessimistic/i);
+    assert.doesNotMatch(calls.at(-1), /Never use a bitter, hostile, pessimistic/i);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test('Hello World demo edits are constrained to the documented adjective rule', () => {
@@ -831,7 +877,7 @@ test('public product hierarchy opens with the Hello World demo', async () => {
   assert.match(helloPage, /\/api\/hello-agent\/run-signed-edited/);
   assert.match(helloPage, /File changed after signature/);
   assert.match(helloPage, /fall back to the last signed file/);
-  assert.match(helloPage, /previous signed SOUL\.md remains active/);
+  assert.match(helloPage, /previous signed SOUL\.md until this revision is signed/);
   assert.match(helloPage, /tooltip-close/);
   assert.match(helloPage, /Edit, save, sign/);
   assert.match(helloPage, /Signing the edit creates a new trusted receipt/);
@@ -850,6 +896,10 @@ test('public product hierarchy opens with the Hello World demo', async () => {
   assert.match(howItWorksPage, /RESTORE \+ RUN \+ REPORT/);
   assert.match(howItWorksPage, /free2pa\/load-gate/);
   assert.match(howItWorksPage, /loadVerifiedFile/);
+  assert.match(howItWorksPage, /Example GPT-5\.6 structured audit report/);
+  assert.match(howItWorksPage, /"overall_risk": "high"/);
+  assert.match(howItWorksPage, /"category": "data_exfiltration"/);
+  assert.match(howItWorksPage, /cannot convert failed provenance into <code>LOAD<\/code>/);
   assert.match(howItWorksPage, /aria-current="page" href="\/how-it-works\.html">How it works/);
   assert.match(howItWorksPage, /href="\/install\.html">Install/);
   assert.match(howItWorksPage, /href="\/llms\.txt">LLM brief/);
@@ -899,4 +949,6 @@ test('public product hierarchy opens with the Hello World demo', async () => {
     helloAgentRoute.match(/router\.post\('\/hello-agent\/sign-edited'[\s\S]*?router\.post\('\/hello-agent\/run-signed-edited'/)?.[0] ?? '',
     /Signing is disabled on this read-only verifier/,
   );
+  assert.match(helloAgentRoute, /lastSignedSidecar/);
+  assert.match(helloAgentRoute, /trustCert: lastSignedSidecarText \? config\.certPath : undefined/);
 });

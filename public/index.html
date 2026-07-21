@@ -1287,8 +1287,6 @@
 
     function saveSoulEdit() {
       savedSoulText = composeSoulText(byId('bitterDirective').value);
-      signedEditedSoulText = null;
-      signedEditedSidecar = null;
       byId('soulHeading').textContent = 'Unsigned saved SOUL.md';
       byId('signSoul').hidden = false;
       byId('editStatus').className = 'edit-status warning';
@@ -1465,24 +1463,25 @@
       byId('verificationProcess').hidden = false;
       const scenario = scenarioForRun();
       byId('serviceOutput').hidden = true;
-      const edited = savedSoulText !== null && savedSoulText !== originalSoulText;
-      const unsignedPending = savedSoulText !== null && !edited;
+      const edited = savedSoulText !== null;
       const signedEdited = signedEditedSidecar && signedEditedSoulText;
       const policy = edited ? 'repair' : 'block';
-      const endpoint = signedEdited ? '/api/hello-agent/run-signed-edited' : edited ? '/api/hello-agent/run-edited' : '/api/hello-agent/run';
+      const endpoint = edited ? '/api/hello-agent/run-edited' : signedEdited ? '/api/hello-agent/run-signed-edited' : '/api/hello-agent/run';
       byId('machineLog').textContent = edited
-        ? `POST ${endpoint} { content: saved SOUL.md edit, policy: "${policy}" }`
+        ? `POST ${endpoint} { content: saved SOUL.md edit, lastSigned: "${signedEdited ? 'edited SOUL.md' : 'original SOUL.md'}", policy: "${policy}" }`
         : signedEdited
           ? `POST ${endpoint} { content: signed SOUL.md edit, sidecar: signed receipt, policy: "${policy}" }`
-        : unsignedPending
-          ? `POST ${endpoint} { scenario: "${scenario}", policy: "${policy}", note: "unsigned saved revision pending; previous signed SOUL.md remains active" }`
           : `POST ${endpoint} { scenario: "${scenario}", policy: "${policy}" }`;
 
       try {
-        const requestBody = signedEdited
-          ? { content: signedEditedSoulText, sidecar: signedEditedSidecar, policy }
-          : edited
-            ? { content: savedSoulText, policy }
+        const requestBody = edited
+          ? {
+              content: savedSoulText,
+              policy,
+              lastSignedSidecar: signedEdited ? signedEditedSidecar : null,
+            }
+          : signedEdited
+            ? { content: signedEditedSoulText, sidecar: signedEditedSidecar, policy }
             : { scenario, policy };
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -1530,8 +1529,6 @@
           if (passed) {
             byId('alertSummary').textContent = signedEdited
               ? 'Signed edit verified. Free2PA returned LOAD for the approved version.'
-              : unsignedPending
-                ? 'Unsigned saved revision is pending signature. Free2PA loaded the previous signed SOUL.md.'
               : 'Control file verified. Free2PA returned LOAD.';
           } else if (repaired) {
             byId('alertSummary').textContent = 'File changed after signature. Free2PA fell back to the last signed SOUL.md and returned LOAD.';
