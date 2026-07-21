@@ -278,10 +278,10 @@ Azure Neural HD narration, no music, and approximately -16.8 LUFS audio.
 | Core toolkit | Complete | Public source and Apache-2.0 license. |
 | Automated suite | Passing | 21 tests, including protected model-call suppression, guarded repair, generic MCP cases, and the toolkit-first product hierarchy. |
 | MCP HTTP transport | Passing locally | Live Streamable HTTP client returns `LOAD`, `CONTENT_CHANGED`, and `UNTRUSTED_ISSUER` as expected. |
-| Public CI | Green on the `v0.4.1` release commit | GitHub Actions run `29739052381` verifies public commit `6d0c195`. |
-| Azure demo | Healthy on `0.4.1` | Generic Agentic Factory is primary; managed-identity Hello World is a separate reference integration; production MCP passes all three verdicts. |
-| Freeware release | Public `v0.4.1` | Package, load-gate API, fact-gathering Codex skill, reference agent, signed fixtures, runbook, video, gallery, and checksums are attached to public commit `6d0c195`. |
-| Final video file | Complete | `artifacts/Free2PA-Build-Week-v0.4.1.mp4`; 2:55.7, 1080p, continuous normalized narration. |
+| Public CI | Ready on the `v0.4.2` public repo | Automated suite passes locally before release. |
+| Azure demo | Healthy on `0.4.2` | Managed-identity Hello World demonstrates verified load, unsigned edit fallback, trusted signing, and protected model output. |
+| Freeware release | Public `v0.4.2` | Package, load-gate API, Codex skill, reference agent, signed fixtures, and runbook are attached to the public repo. |
+| Final video file | Complete | `artifacts/devpost-ready/Free2PA-Hello-World-live-demo-voiceover.mp4`; 1080p, normalized narration. |
 | Devpost registration | Complete | Authenticated account is already registered for OpenAI Build Week. |
 | Devpost project | Draft populated | Project `free2pa`, ID `1346166`; toolkit-first write-up, links, technologies, logo, new public video, and revised 15-image gallery are saved. |
 | YouTube | Public and verified | `https://youtu.be/ENMRlkhARVQ`; 2:55.7 master, generic trust-gate thumbnail, public oEmbed, 1080p video, and separate audio streams available. |
@@ -291,10 +291,10 @@ Azure Neural HD narration, no music, and approximately -16.8 LUFS audio.
 
 - Live demo: <https://free2pa.org>
 - Public repository: <https://github.com/free2pa/free2pa>
-- Freeware release: <https://github.com/free2pa/free2pa/releases/tag/v0.4.1>
+- Freeware release: <https://github.com/free2pa/free2pa/releases/tag/v0.4.2>
 - Devpost project: <https://devpost.com/software/free2pa>
 - Public YouTube video: <https://youtu.be/ENMRlkhARVQ>
-- Backup video: <https://github.com/free2pa/free2pa/releases/download/v0.4.1/Free2PA-Build-Week-v0.4.1.mp4>
+- Backup video: final demo video is stored locally in `artifacts/devpost-ready/`.
 
 ## Devpost field packet
 
@@ -334,7 +334,7 @@ The full project narrative and judge instructions live in
 - [x] Add the YouTube URL to the Devpost project.
 - [x] Design, render, and independently inspect fifteen 3:2 submission images.
 - [x] Publish the exact gallery set, contact sheet, refined logo, and checksums
-  on the public v0.4.1 release.
+  on the public v0.4.2 release.
 - [x] Replace the Devpost gallery thumbnail with the refined identity frame.
 - [x] Attach the fifteen images to the Devpost project in their documented order.
 - [ ] Populate every Devpost custom answer and save the complete draft.

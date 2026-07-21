@@ -4,13 +4,8 @@ This is the final OpenAI Build Week image set. It contains fifteen 3:2 PNGs at
 1800x1200, ordered as a judge-facing visual narrative rather than a collection
 of interchangeable screenshots.
 
-Download the exact set:
-
-- [Gallery ZIP](https://github.com/free2pa/free2pa/releases/download/v0.4.1/Free2PA-Devpost-Gallery-v0.4.1.zip)
-- [Contact sheet](https://github.com/free2pa/free2pa/releases/download/v0.4.1/contact-sheet.png)
-- ZIP SHA-256: `105b2e6f3792fb4a4e142bb8e2263a5d5c82d24b9c3c5915caedfc33d5de3ddb`
-
-The local working copies are in `artifacts/devpost-gallery/`.
+The local working copies are generated under `artifacts/` and are intentionally
+kept out of the source repository. Publish only reviewed export files.
 
 ## Upload order
 
@@ -47,8 +42,8 @@ Primary colors:
 - Rejection red: `#ff6b68`
 - Context blue: `#76a9ff`
 
-The standalone PNG logo is available at
-https://github.com/free2pa/free2pa/releases/download/v0.4.1/Free2PA-logo.png.
+The repository source logo is `public/free2pa-mark.svg`; generated PNG exports
+belong in the ignored `artifacts/` directory until they are reviewed for upload.
 
 ## Evidence standard
 
