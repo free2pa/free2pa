@@ -24,7 +24,7 @@ Skill Author
     ▼
 Free2PA (http://<vm>:4001)
     │
-    │  signs the file with ECDSA P-256 cert
+    │  signs the file with ES256 + ML-DSA-65 (post-quantum) certs
     │  writes SKILL.md.c2pa.json sidecar
     ▼
 radio_intern/<skill-name>/
@@ -233,9 +233,9 @@ face tells you PASS or FAIL, and the three checks are shown individually:
 
 | Check | What it proves |
 |---|---|
-| **Signature** | The ECDSA signature in the sidecar verifies against the cert. The claim record has not been altered. |
+| **Signature** | Both signatures in the sidecar (ES256 and post-quantum ML-DSA-65) verify against their certs. The claim record has not been altered. |
 | **File integrity** | SHA-256 of the current `SKILL.md` matches the hash recorded at signing time. The file has not been modified. |
-| **Trust** | The signing cert is in Free2PA's `certs/` trust store. The author is someone this server recognizes. |
+| **Trust** | Every signing cert is in Free2PA's `certs/` trust store. The author is someone this server recognizes. |
 
 ### Via the REST API
 
@@ -496,7 +496,7 @@ with.
 | Pi model | Raspberry Pi 4 | Pi 5 preferred; 3B+ works with swap |
 | RAM | 2 GB | 4 GB recommended |
 | OS | Raspberry Pi OS Lite 64-bit | Must be 64-bit. Check: `uname -m` → `aarch64` |
-| Node.js | 20 or higher | OpenClaw requires 22; share the same install |
+| Node.js | 24.7 or higher | Needed for ML-DSA post-quantum signatures; OpenClaw needs 22+, so share the same install |
 | `openssl` | any | Pre-installed on Raspberry Pi OS |
 | OpenClaw | already installed | Running via systemd user service |
 
@@ -510,20 +510,20 @@ SSH into the Pi and check:
 # Must say aarch64 (64-bit). If it says armv7l, you need to re-flash with 64-bit OS.
 uname -m
 
-# Must be 20 or higher. If missing or too old, see "Install Node.js" below.
+# Must be 24.7 or higher for ML-DSA (20+ for ES256 only). If missing or too old, see "Install Node.js" below.
 node --version
 
 # Must exist
-openssl version
+openssl version   # 3.5 or newer to create ML-DSA keys
 ```
 
-**If Node.js is missing or below v20**, install it:
+**If Node.js is missing or below v24.7** (needed for ML-DSA post-quantum signatures), install it:
 
 ```bash
-# Install Node.js 22 via NodeSource (works on Raspberry Pi OS / Debian)
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+# Install Node.js 24 via NodeSource (works on Raspberry Pi OS / Debian)
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt-get install -y nodejs
-node --version   # should print v22.x.x
+node --version   # should print v24.x.x (24.7 or newer)
 ```
 
 ---

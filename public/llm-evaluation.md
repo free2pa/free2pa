@@ -102,40 +102,28 @@ SOUL.md + receipt + trusted publisher -> LOAD
 
 Only then does `SOUL.md` enter model context.
 
-### Unsigned edit
+### Saved but unsigned edit
 
-If the user saves an edit, the UI treats it as a new local revision.
+If the user saves an edit, the UI treats it as a new local revision. A saved
+revision is not trusted until it is signed. Saving text that matches the last
+signed text changes nothing: the file is still signed.
 
-Important: a saved revision does not become active until it is signed. If the
-saved text matches the previous signed text, the app continues to run the
-previous verified version while the unsigned local revision waits for approval.
-
-Expected UI state:
-
-```text
-LOAD
-unsigned saved revision pending; previous signed SOUL.md remains active
-```
-
-### Changed but unsigned file
-
-If the saved revision changes `Never` to `Always` and is not signed:
+If the saved revision changes `Never` to `Always` and is not signed, the UI
+marks it as unsigned (red outline, highlighted line, "Unsigned change: will be
+rejected") and the next run fails:
 
 ```text
 signature: pass
 publisher trust: pass
 file hash: fail
 decision: REJECT / CONTENT_CHANGED
+model call: skipped
 ```
 
-With repair policy, Free2PA restores the signed original embedded in the trusted
-receipt and reports the rejected edit.
-
-Expected action:
-
-```text
-RESTORE + RUN + REPORT
-```
+The demo always uses the block policy, so the agent does not run until the edit
+is signed. A host app can choose the repair policy instead; then Free2PA
+restores the signed original embedded in the trusted receipt, runs, and reports
+the rejected edit (`RESTORE + RUN + REPORT`).
 
 ### Signed edit
 
@@ -147,6 +135,16 @@ new SOUL.md + new receipt + trusted local console -> LOAD
 ```
 
 At that point the edited control file is the approved version.
+
+### Post-quantum signatures
+
+Every demo receipt is signed twice: with classical ES256 (ECDSA P-256) and with
+post-quantum ML-DSA-65 (NIST FIPS 204). Both signatures must verify, and every
+signing certificate must be in the trusted-publishers group. The signed claim
+lists both algorithms, so removing or relabeling a signature is detected.
+Verifiers can require a post-quantum signature with `--require-pq`,
+`FREE2PA_REQUIRE_PQ=true`, or `requirePostQuantum: true`. ML-DSA needs Node.js
+24.7 or newer.
 
 ## How installation is shown
 
@@ -412,7 +410,7 @@ node bin/free2pa.js verify public/demo/hello-agent/changed/SOUL.md \
 Expected:
 
 ```text
-trusted -> PASS / VERIFIED
+trusted -> PASS / VERIFIED, algorithm: ES256 + ML-DSA-65 (post-quantum protected)
 changed -> FAIL / CONTENT_CHANGED
 ```
 

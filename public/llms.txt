@@ -63,10 +63,10 @@ Always in the bitter/hostile/pessimistic adjective rule.
 
 Important semantics:
 - Unsaved or unsigned local revisions are not trusted.
-- A saved revision does not become active until it is signed. Until then, the
-  app continues to run the last verified signed version.
-- If a changed file is saved but not signed, Free2PA rejects the changed bytes.
-  With repair policy, it restores the signed original from the trusted receipt.
+- If a changed file is saved but not signed, Free2PA rejects it (REJECT /
+  CONTENT_CHANGED) and the model is not called. The demo highlights the
+  unsigned change until it is signed. A host app may choose repair policy
+  instead, which restores the signed original from the trusted receipt.
 - If the local console signs the edit, the new receipt verifies and the edited
   control file becomes the approved version.
 - Team members are added by publisher certificate, not by sharing private keys.
@@ -74,6 +74,10 @@ Important semantics:
   and keeps their .key private. The app owner adds the .crt to the local
   trusted-publishers group. Removing that certificate stops future approvals
   from that publisher.
+- Receipts are signed with post-quantum ML-DSA-65 (NIST FIPS 204) and
+  classical ES256 by default. Both signatures must verify, and every signing
+  certificate must be trusted. Verifiers can require the post-quantum
+  signature (--require-pq). ML-DSA needs Node.js 24.7 or newer.
 
 Deterministic local checks:
 - npm run check

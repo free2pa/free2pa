@@ -966,7 +966,8 @@ test('public product hierarchy opens with the Hello World demo', async () => {
   assert.match(llmsText, /https:\/\/free2pa\.org\//);
   assert.match(llmsText, /Back to human site navigation/);
   assert.match(llmsText, /Why this is a strong Developer Tools winner/);
-  assert.match(llmsText, /last verified signed version/);
+  assert.match(llmsText, /saved but not signed, Free2PA rejects it/);
+  assert.match(llmsText, /post-quantum ML-DSA-65/);
   assert.match(llmsText, /uploads only their \.crt public certificate/);
   assert.match(llmsText, /npm run demo:hello -- changed block --fake-model/);
 

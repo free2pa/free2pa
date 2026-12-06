@@ -76,6 +76,10 @@ npm install --save-dev \
 
 Verify the archive against the `SHA256SUMS` asset on the same GitHub release
 when the environment supports it.
+
+Post-quantum (ML-DSA) signing needs Node.js 24.7 or newer, and creating ML-DSA
+keys needs the OpenSSL 3.5+ command-line tool. On older runtimes, use
+`keygen --alg es256` and tell the owner the receipts are classical only.
 For non-Node applications, run the CLI as a build or startup prerequisite
 instead of rewriting its cryptography.
 
@@ -133,5 +137,8 @@ Tell the developer:
 - how to add or remove a group member; and
 - the results of the trusted, changed, and outside-group tests.
 
-Describe the sidecar first as a signed receipt. Use certificate, ECDSA, and
-SHA-256 details only when the audience needs implementation detail.
+Describe the sidecar first as a signed receipt. Use certificate, signature
+algorithm, and SHA-256 details only when the audience needs implementation
+detail. New identities sign with both ES256 and post-quantum ML-DSA-65 by
+default; mention `--require-pq` if the owner wants post-quantum signatures
+enforced.

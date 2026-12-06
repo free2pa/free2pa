@@ -55,6 +55,39 @@
     button { cursor: pointer; }
     .shell { width: min(1320px, calc(100% - 40px)); margin: 0 auto; }
 
+    .pqc-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
+      border: 2px solid var(--line);
+      border-top: 0;
+      border-bottom: 0;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 8px 16px;
+      font-size: .74rem;
+      font-weight: 800;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .pqc-banner .pqc-tag {
+      border: 2px solid var(--green-soft);
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--ink);
+      padding: 2px 8px;
+      font-size: .68rem;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+    .pqc-banner a { color: var(--yellow); font-weight: 900; white-space: nowrap; }
+    .pqc-banner strong { white-space: nowrap; }
+    @media (max-width: 620px) {
+      .pqc-banner .pqc-detail { display: none; }
+    }
+
     .topbar {
       min-height: 58px;
       display: flex;
@@ -908,6 +941,11 @@
   </style>
 </head>
 <body>
+  <div class="shell pqc-banner" role="note" aria-label="Post-quantum cryptography">
+    <span class="pqc-tag">PQC</span>
+    <span>Now with post-quantum cryptography: every Free2PA receipt is signed with <strong>ML-DSA-65</strong><span class="pqc-detail"> (NIST FIPS 204) alongside classical ES256, and both signatures must verify</span>.</span>
+    <a href="https://github.com/free2pa/free2pa/releases/tag/v0.5.0">What changed →</a>
+  </div>
   <header class="shell topbar">
     <a class="brand" href="/" aria-label="Free2PA home">
       <img src="/free2pa-mark.svg" alt="">
