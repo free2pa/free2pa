@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Free2PA | Install in Hello World</title>
   <meta name="description" content="Install Free2PA in the Hello World agent by signing SOUL.md and verifying it before model context.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Free2PA">
+  <meta property="og:title" content="Free2PA | Install in Hello World">
+  <meta property="og:description" content="Install Free2PA in the Hello World agent by signing SOUL.md and verifying it before model context.">
+  <meta property="og:url" content="https://free2pa.org/install.html">
+  <meta property="og:image" content="https://free2pa.org/social-card.png">
+  <meta property="og:image:secure_url" content="https://free2pa.org/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Free2PA verifies signed agent control files before model context.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free2PA | Install in Hello World">
+  <meta name="twitter:description" content="Install Free2PA in the Hello World agent by signing SOUL.md and verifying it before model context.">
+  <meta name="twitter:image" content="https://free2pa.org/social-card.png">
+  <meta name="twitter:image:alt" content="Free2PA verifies signed agent control files before model context.">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable Free2PA brief">
   <link rel="alternate" type="text/markdown" href="/llm-evaluation.md" title="LLM evaluation brief">
   <link rel="icon" href="/free2pa-mark.svg" type="image/svg+xml">
@@ -232,7 +248,7 @@
       <p class="hero-subhead">The demo is a normal tiny agent with one control file: <code>SOUL.md</code>. Free2PA is installed at the read path, so <code>SOUL.md</code> is verified before its text can become model instructions.</p>
       <div class="hero-actions" aria-label="Install resources">
         <a href="https://github.com/free2pa/free2pa">Open the GitHub repo →</a>
-        <a href="https://github.com/free2pa/free2pa/releases/tag/v0.4.2">Download the package →</a>
+        <a href="https://github.com/free2pa/free2pa/releases/tag/v0.5.0">Download the package →</a>
       </div>
     </section>
 
@@ -269,7 +285,7 @@
         <h2>Install and sign</h2>
         <p>This is the generic command sequence for a Hello World-style app.</p>
         <pre>npm install --save-dev \
-  https://github.com/free2pa/free2pa/releases/download/v0.4.2/free2pa-0.4.2.tgz
+  https://github.com/free2pa/free2pa/releases/download/v0.5.0/free2pa-0.5.0.tgz
 
 npx free2pa keygen \
   --name "Hello World Publisher" \
@@ -355,7 +371,7 @@ npm run demo:hello -- changed repair --fake-model</pre>
     <section class="code-grid">
       <article class="card">
         <h2>GPT-5.6 behavioral audit</h2>
-        <p>Free2PA's core gate does not need a model account. GPT-5.6 is used as a second layer after provenance passes: it reviews verified agent controls for prompt injection, secret access, destructive actions, exfiltration, unsafe downloads, and excessive permissions.</p>
+        <p>Free2PA's core gate does not need a model account. GPT-5.6 is used as a second layer after provenance passes: it reviews verified agent controls for prompt injection, secret access, destructive actions, exfiltration, unsafe downloads, and excessive permissions. GPT-5.6 is the example model here; any capable model can fill this role, through OpenAI, Azure OpenAI, an OpenAI-compatible service, or an installed auditor adapter.</p>
         <pre>export OPENAI_API_KEY="..."
 export OPENAI_MODEL="gpt-5.6"
 

@@ -15,6 +15,8 @@ const upload = multer({ dest: config.uploadDir, limits: { fileSize: 10 * 1024 * 
 //   actor    (optional)  — author name / handle
 //   email    (optional)  — author email address
 //   purpose  (optional)  — what the skill does
+//   alg      (optional)  — limit signing to es256, ml-dsa-65, or both
+//                          (default: every key the identity holds)
 //
 // Response: application/json — the sidecar, downloaded as <filename>.c2pa.json
 router.post('/sign', upload.single('file'), async (req, res) => {
@@ -26,7 +28,7 @@ router.post('/sign', upload.single('file'), async (req, res) => {
     return res.status(400).json({ success: false, error: 'No file uploaded (field: file).' });
   }
 
-  const { title, actor, email, purpose, certId } = req.body;
+  const { title, actor, email, purpose, certId, alg } = req.body;
   const origName    = req.file.originalname;
   const sidecarName = basename(origName, extname(origName)) + extname(origName) + '.c2pa.json';
 
@@ -40,7 +42,7 @@ router.post('/sign', upload.single('file'), async (req, res) => {
 
   try {
     const content = await readFile(req.file.path, 'utf-8');
-    const sidecar = await signSkill({ content, title, actor, email, purpose, certPath, keyPath });
+    const sidecar = await signSkill({ content, title, actor, email, purpose, certPath, keyPath, algorithms: alg || undefined });
 
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="${sidecarName}"`);

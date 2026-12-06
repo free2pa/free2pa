@@ -16,7 +16,7 @@ import { config } from '../src/config.js';
 import { signSkill } from '../src/services/signer.js';
 import { verifySkill } from '../src/services/verifier.js';
 
-const VERSION = '0.4.2';
+const VERSION = '0.5.0';
 const SIDECAR_SUFFIX = '.c2pa.json';
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -24,11 +24,11 @@ function usage() {
   return `Free2PA ${VERSION} - provenance and security for AI agent control files
 
 Usage:
-  free2pa keygen [--name NAME] [--org ORG] [--out-dir DIR] [--days N]
-  free2pa sign <FILE> [--cert FILE] [--key FILE] [--out FILE]
-  free2pa verify <FILE> [--sidecar FILE] [--trust-store DIR] [--json]
-  free2pa repair <FILE> [--sidecar FILE] [--trust-store DIR] [--backup FILE] [--no-backup]
-  free2pa scan [DIR] [--trust-store DIR] [--json]
+  free2pa keygen [--name NAME] [--org ORG] [--out-dir DIR] [--days N] [--alg ALG]
+  free2pa sign <FILE> [--cert FILE] [--key FILE] [--out FILE] [--alg ALG]
+  free2pa verify <FILE> [--sidecar FILE] [--trust-store DIR] [--require-pq] [--json]
+  free2pa repair <FILE> [--sidecar FILE] [--trust-store DIR] [--require-pq] [--backup FILE] [--no-backup]
+  free2pa scan [DIR] [--trust-store DIR] [--require-pq] [--json]
   free2pa audit <FILE> [--model MODEL] [--out FILE] [--json]
   free2pa auditor status [--json]
   free2pa codex-skill install [--target DIR] [--force]
@@ -40,6 +40,15 @@ Usage:
 Common options:
   --help               Show command help
   --version            Show the Free2PA version
+
+Signature algorithms:
+  --alg hybrid          keygen default: ES256 + ML-DSA-65 (post-quantum) in one identity
+  --alg es256           Classical ECDSA P-256 only
+  --alg ml-dsa-65       Post-quantum ML-DSA-65 only (also ml-dsa-44, ml-dsa-87)
+                        For sign, --alg limits which of the identity's keys sign
+                        (es256, ml-dsa-65, or both). Default: every key.
+  --require-pq          Reject receipts without a valid ML-DSA signature
+                        (or set FREE2PA_REQUIRE_PQ=true)
 
 Sign metadata:
   --title TEXT          Human-readable skill title
@@ -99,6 +108,15 @@ function verdict(result) {
   );
 }
 
+function requirePostQuantum(options) {
+  return options['require-pq'] === true || process.env.FREE2PA_REQUIRE_PQ === 'true';
+}
+
+function describeAlgorithms(result) {
+  const names = (result.signatures ?? []).map((signature) => signature.alg).join(' + ');
+  return `${names} (${result.postQuantum ? 'post-quantum protected' : 'classical only, not quantum-resistant'})`;
+}
+
 function printVerification(assetPath, result) {
   const passed = verdict(result);
   console.log(`${passed ? 'PASS' : 'FAIL'} ${assetPath}`);
@@ -107,6 +125,9 @@ function printVerification(assetPath, result) {
     return;
   }
   console.log(`  signature: ${result.signatureValid ? 'valid' : 'invalid'}`);
+  console.log(`  algorithm: ${describeAlgorithms(result)}`);
+  if (result.signatureError) console.log(`  detail:    ${result.signatureError}`);
+  if (result.trust?.reason === 'POST_QUANTUM_REQUIRED') console.log('  policy:    a post-quantum (ML-DSA) signature is required');
   console.log(`  content:   ${result.hashMatch ? 'unchanged' : 'modified'}`);
   console.log(`  trust:     ${result.trust?.trusted ? 'trusted' : 'untrusted'}`);
   if (result.certificate) {
@@ -122,8 +143,9 @@ async function keygen(options) {
     outputDir: options['out-dir'] || '.free2pa',
     id: options.id,
     overwrite: options.overwrite === true,
+    algorithm: options.alg,
   });
-  console.log('Created a Free2PA publisher identity:');
+  console.log(`Created a Free2PA publisher identity (${generated.algorithms.join(' + ')}):`);
   console.log(`  certificate: ${generated.certPath}`);
   console.log(`  private key: ${generated.keyPath}`);
   console.log('Keep the private key secret. Share only the certificate.');
@@ -143,10 +165,12 @@ async function sign(assetArgument, options) {
     purpose: options.purpose,
     certPath,
     keyPath,
+    algorithms: typeof options.alg === 'string' ? options.alg : undefined,
   });
   await writeFile(outputPath, `${JSON.stringify(sidecar, null, 2)}\n`, { mode: 0o644 });
   console.log(`Signed ${assetPath}`);
   console.log(`Sidecar ${outputPath}`);
+  console.log(`Signed with ${sidecar.signatures.map((signature) => signature.alg).join(' + ')}`);
 }
 
 async function verify(assetArgument, options) {
@@ -163,6 +187,7 @@ async function verify(assetArgument, options) {
     sidecarText,
     trustProfile: 'dev',
     certPath: trustCert ? resolve(trustCert) : undefined,
+    requirePostQuantum: requirePostQuantum(options),
   });
   if (options.json) console.log(JSON.stringify({ asset: assetPath, passed: verdict(result), ...result }, null, 2));
   else printVerification(assetPath, result);
@@ -183,6 +208,7 @@ async function repair(assetArgument, options) {
     sidecarText,
     trustProfile: 'dev',
     certPath: trustCert ? resolve(trustCert) : undefined,
+    requirePostQuantum: requirePostQuantum(options),
   });
 
   if (!current.success) throw new Error(`Repair refused: ${current.error}`);
@@ -211,6 +237,7 @@ async function repair(assetArgument, options) {
     sidecarText,
     trustProfile: 'dev',
     certPath: trustCert ? resolve(trustCert) : undefined,
+    requirePostQuantum: requirePostQuantum(options),
   });
   if (!verdict(restored)) {
     throw new Error('Repair refused: embedded content does not pass the trusted signed receipt.');
@@ -313,6 +340,7 @@ async function trust(arguments_, options) {
     console.log(`Trusted ${added.id}`);
     console.log(`  fingerprint: ${added.fingerprint256}`);
     console.log(`  expires:     ${added.validTo}`);
+    console.log(`  algorithms:  ${added.algorithms.join(' + ')}`);
     return 0;
   }
   if (action === 'list') {
@@ -322,6 +350,7 @@ async function trust(arguments_, options) {
     else for (const cert of certificates) {
       console.log(`${cert.valid && cert.current ? 'ACTIVE' : 'INACTIVE'} ${cert.id}`);
       console.log(`  ${cert.valid ? cert.fingerprint256 : cert.error}`);
+      if (cert.valid) console.log(`  ${cert.algorithms.join(' + ')}${cert.postQuantum ? ' (post-quantum)' : ''}`);
     }
     return 0;
   }
@@ -409,6 +438,7 @@ async function scan(directoryArgument, options) {
         sidecarText,
         trustProfile: 'dev',
         certPath: trustCert ? resolve(trustCert) : undefined,
+        requirePostQuantum: requirePostQuantum(options),
       });
       results.push({ asset, passed: verdict(result), ...result });
     } catch (error) {

@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Free2PA | Hello World app</title>
   <meta name="description" content="Free2PA verifies signed agent control files before they enter model context.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Free2PA">
+  <meta property="og:title" content="Free2PA | Verify agent control files">
+  <meta property="og:description" content="Free2PA verifies signed agent control files before they enter model context.">
+  <meta property="og:url" content="https://free2pa.org/">
+  <meta property="og:image" content="https://free2pa.org/social-card.png">
+  <meta property="og:image:secure_url" content="https://free2pa.org/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Free2PA verifies signed agent control files before model context.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free2PA | Verify agent control files">
+  <meta name="twitter:description" content="Free2PA verifies signed agent control files before they enter model context.">
+  <meta name="twitter:image" content="https://free2pa.org/social-card.png">
+  <meta name="twitter:image:alt" content="Free2PA verifies signed agent control files before model context.">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable Free2PA brief">
   <link rel="alternate" type="text/markdown" href="/llm-evaluation.md" title="LLM evaluation brief">
   <link rel="icon" href="/free2pa-mark.svg" type="image/svg+xml">
@@ -99,6 +115,14 @@
       padding: 12px 14px;
       margin-bottom: 10px;
     }
+    .verify-ready.is-unsigned {
+      background: var(--red-soft);
+      border-color: var(--red);
+      box-shadow: 0 0 0 4px rgba(199, 43, 43, .18);
+    }
+    .verify-ready.is-unsigned strong,
+    .verify-ready.is-unsigned .warning-icon { color: var(--red); }
+    .verify-ready.is-unsigned span { color: var(--ink); }
     .verify-ready .warning-icon {
       display: block;
       color: var(--ink);
@@ -533,6 +557,36 @@
       position: relative;
       z-index: 1;
     }
+    .soul-panel.is-unsigned {
+      border: 3px dashed var(--red);
+      background: #fff6f4;
+    }
+    .soul-panel.is-unsigned::before {
+      content: "UNSIGNED";
+      position: absolute;
+      right: 10px;
+      top: -12px;
+      border: 2px solid var(--red);
+      border-radius: 999px;
+      background: var(--red);
+      color: #fff;
+      padding: 2px 8px;
+      font-size: .6rem;
+      font-weight: 950;
+      letter-spacing: .04em;
+    }
+    .unsigned-line {
+      display: inline-block;
+      background: var(--red-soft);
+      color: var(--red);
+      font-weight: 900;
+      outline: 2px solid var(--red);
+      padding: 0 3px;
+    }
+    .process-step.fail.flagged {
+      outline: 3px solid var(--red);
+      box-shadow: 4px 4px 0 var(--line);
+    }
     .soul-panel.is-focused {
       animation: soulFocusPulse 1.8s ease-in-out both;
     }
@@ -600,6 +654,18 @@
     .file-actions summary::-webkit-details-marker { display: none; }
     .file-actions button.primary { background: var(--yellow); }
     .file-actions button.sign { background: var(--green-soft); }
+    .file-actions button.sign.needs-sign {
+      background: var(--yellow);
+      animation: signNudge 1.2s ease-in-out infinite;
+    }
+    @keyframes signNudge {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(199, 43, 43, 0); transform: scale(1); }
+      50% { box-shadow: 0 0 0 5px rgba(199, 43, 43, .35); transform: scale(1.08); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .file-actions button.sign.needs-sign { animation: none; box-shadow: 0 0 0 4px rgba(199, 43, 43, .35); }
+    }
+    #soulHeading.is-unsigned { color: var(--red); font-weight: 950; }
     .edit-help[open] summary { background: var(--blue-soft); }
     .edit-help .tooltip-panel {
       top: calc(100% + 8px);
@@ -956,11 +1022,11 @@
               </details>
             </div>
             <div class="scenario-area">
-              <div class="verify-ready">
-                <span class="warning-icon" aria-hidden="true">✓</span>
+              <div class="verify-ready" id="verifyReady" aria-live="polite">
+                <span class="warning-icon" id="verifyReadyIcon" aria-hidden="true">✓</span>
                 <span>
-                  <strong>Signed file ready</strong>
-                  <span>Free2PA verifies this file before its text can enter model context.</span>
+                  <strong id="verifyReadyTitle">Signed file ready</strong>
+                  <span id="verifyReadyText">Free2PA verifies this file before its text can enter model context.</span>
                 </span>
               </div>
               <div class="file-heading">
@@ -972,7 +1038,7 @@
                     <div class="tooltip-panel">
                       <button class="tooltip-close" type="button" aria-label="Close">×</button>
                       <h2>Edit, save, sign</h2>
-                      <p><strong>Edit</strong> changes the local text. <strong>Save</strong> creates an unsigned pending revision. Until <strong>Sign it</strong> creates a new receipt, Free2PA keeps running the last verified signed SOUL.md.</p>
+                      <p><strong>Edit</strong> changes the local text. <strong>Save</strong> creates an unsigned revision. Until <strong>Sign it</strong> creates a new receipt, Free2PA rejects SOUL.md and the agent does not run.</p>
                     </div>
                   </details>
                   <button class="primary" id="saveSoul" type="button" hidden>Save</button>
@@ -996,7 +1062,7 @@
     <section class="below">
       <div class="note">
         <h2>What this page proves</h2>
-        <p>The app reads an agent control file. Free2PA verifies the signed receipt before the agent can consume it. If the file still matches, Free2PA returns <code>LOAD</code>. If a critical control file was edited without a valid new signature, Free2PA restores the signed original first, then lets only that verified text enter model context. Signing the edit creates a new trusted receipt, so the edited SOUL.md can become the approved version.</p>
+        <p>The app reads an agent control file. Free2PA verifies the signed receipt before the agent can consume it. If the file still matches, Free2PA returns <code>LOAD</code>. If a critical control file was edited without a valid new signature, Free2PA returns <code>REJECT</code> and the model is never called. Signing the edit creates a new trusted receipt, so the edited SOUL.md can become the approved version.</p>
       </div>
       <div class="note">
         <h2>Where to add this in your app</h2>
@@ -1004,7 +1070,7 @@
       </div>
       <div class="note">
         <h2>Where GPT-5.6 fits</h2>
-        <p>Free2PA's hard gate is provenance: signature, hash, certificate, and local trust. After a file passes, GPT-5.6 can run as a structured behavioral auditor for prompt injection, secret access, destructive actions, exfiltration, and excessive permissions. <a href="/how-it-works.html#gpt-56-audit">See the audit layer.</a></p>
+        <p>Free2PA's hard gate is provenance: signature, hash, certificate, and local trust. After a file passes, GPT-5.6 can run as a structured behavioral auditor for prompt injection, secret access, destructive actions, exfiltration, and excessive permissions. GPT-5.6 is the example model here; any capable model can fill this role, through OpenAI, Azure OpenAI, an OpenAI-compatible service, or an installed auditor adapter. <a href="/how-it-works.html#gpt-56-audit">See the audit layer.</a></p>
       </div>
     </section>
   </main>
@@ -1209,8 +1275,56 @@
       return savedSoulText ?? signedEditedSoulText ?? originalSoulText;
     }
 
+    function signedSoulText() {
+      return signedEditedSoulText ?? originalSoulText;
+    }
+
+    function hasUnsignedEdit() {
+      return savedSoulText !== null && savedSoulText !== signedSoulText();
+    }
+
+    // Highlight lines that differ from the last signed SOUL.md.
+    function renderSoulText(text) {
+      const pre = byId('soulText');
+      if (!hasUnsignedEdit() || text !== savedSoulText) {
+        pre.textContent = text;
+        return;
+      }
+      const signedLines = signedSoulText().split('\n');
+      pre.replaceChildren();
+      text.split('\n').forEach((line, index, lines) => {
+        if (line !== signedLines[index]) {
+          const mark = document.createElement('mark');
+          mark.className = 'unsigned-line';
+          mark.title = 'Changed since the last signature';
+          mark.textContent = line;
+          pre.append(mark);
+        } else {
+          pre.append(document.createTextNode(line));
+        }
+        if (index < lines.length - 1) pre.append(document.createTextNode('\n'));
+      });
+    }
+
+    // Make the unsigned state impossible to miss, or clear it once signed.
+    function showSignatureState() {
+      const unsigned = hasUnsignedEdit();
+      document.querySelector('.soul-panel')?.classList.toggle('is-unsigned', unsigned);
+      byId('verifyReady').classList.toggle('is-unsigned', unsigned);
+      byId('verifyReadyIcon').textContent = unsigned ? '✕' : '✓';
+      byId('verifyReadyTitle').textContent = unsigned ? 'Unsigned change: will be rejected' : 'Signed file ready';
+      byId('verifyReadyText').textContent = unsigned
+        ? 'SOUL.md no longer matches its signed receipt. Free2PA rejects it, and the agent will not run, until you sign the change.'
+        : 'Free2PA verifies this file before its text can enter model context.';
+      byId('soulHeading').classList.toggle('is-unsigned', unsigned);
+      byId('signSoul').classList.toggle('needs-sign', unsigned);
+      // Never let the idle grey-out hide an unsigned change.
+      if (unsigned) byId('verifyConsole').classList.remove('is-muted');
+    }
+
     function showSoulText(text = currentSoulText()) {
-      byId('soulText').textContent = text;
+      renderSoulText(text);
+      showSignatureState();
       byId('soulText').hidden = false;
       byId('soulEditor').hidden = true;
       byId('soulControlledEditor').hidden = true;
@@ -1287,10 +1401,20 @@
 
     function saveSoulEdit() {
       savedSoulText = composeSoulText(byId('bitterDirective').value);
+      if (!hasUnsignedEdit()) {
+        // Saved back to the signed wording: nothing to sign.
+        savedSoulText = null;
+        byId('soulHeading').textContent = signedEditedSoulText ? 'Signed edited SOUL.md' : 'Signed SOUL.md';
+        byId('signSoul').hidden = true;
+        byId('editStatus').className = 'edit-status signed';
+        byId('editStatus').textContent = 'No change from the signed SOUL.md. The signature still matches.';
+        showSoulText(signedSoulText());
+        return;
+      }
       byId('soulHeading').textContent = 'Unsigned saved SOUL.md';
       byId('signSoul').hidden = false;
       byId('editStatus').className = 'edit-status warning';
-      byId('editStatus').textContent = 'File changed after signature. Free2PA will fall back to the last signed file until this revision is signed.';
+      byId('editStatus').textContent = 'File changed after signature. Free2PA will reject SOUL.md, and the agent will not run, until you sign this change.';
       showSoulText(savedSoulText);
     }
 
@@ -1372,7 +1496,7 @@
     async function playVerificationSequence(results) {
       const steps = [
         ['stepSignature', results.signature ? 'done' : 'fail', results.signature ? 'valid' : 'failed'],
-        ['stepReceipt', results.integrity ? 'done' : 'warn', results.integrity ? 'match' : 'changed'],
+        ['stepReceipt', results.integrity ? 'done' : 'fail', results.integrity ? 'match' : 'modified'],
         ['stepPublisher', results.trusted ? 'done' : 'fail', results.trusted ? 'trusted' : 'untrusted'],
         ['stepLoad', results.repaired ? 'warn' : results.passed ? 'done' : 'fail', results.repaired ? 'RESTORE + LOAD' : results.passed ? 'LOAD' : 'REJECT'],
       ];
@@ -1432,7 +1556,12 @@
         return { text: `${action}: publisher is outside the trusted group. Model call skipped.`, answer: null };
       }
       if (reasonCode === 'CONTENT_CHANGED') {
-        return { text: `${action}: file did not match its signed receipt. Model call skipped.`, answer: null };
+        return {
+          text: hasUnsignedEdit()
+            ? `REJECT: SOUL.md was changed after it was signed and has not been re-signed. Model call skipped. Sign the change to load it.`
+            : `${action}: file did not match its signed receipt. Model call skipped.`,
+          answer: null,
+        };
       }
       return { text: `${action}: ${reasonCode}. Model call skipped.`, answer: null };
     }
@@ -1451,7 +1580,7 @@
       byId('alertSummary').textContent = savedSoulText !== null && savedSoulText !== originalSoulText
         ? 'Checking saved SOUL.md edit against the signed receipt.'
         : savedSoulText !== null
-          ? 'Saved SOUL.md revision is not signed yet. The app will continue with the previous signed SOUL.md until this revision is signed.'
+          ? 'Saved SOUL.md revision is not signed yet. Free2PA rejects it until this revision is signed.'
         : signedEditedSidecar
           ? 'Checking the new SOUL.md signature from the local Free2PA console.'
         : 'Checking the signed receipt before the control file reaches model context.';
@@ -1465,7 +1594,8 @@
       byId('serviceOutput').hidden = true;
       const edited = savedSoulText !== null;
       const signedEdited = signedEditedSidecar && signedEditedSoulText;
-      const policy = edited ? 'repair' : 'block';
+      // An unsigned saved edit must fail: no fallback, no model call.
+      const policy = 'block';
       const endpoint = edited ? '/api/hello-agent/run-edited' : signedEdited ? '/api/hello-agent/run-signed-edited' : '/api/hello-agent/run';
       byId('machineLog').textContent = edited
         ? `POST ${endpoint} { content: saved SOUL.md edit, lastSigned: "${signedEdited ? 'edited SOUL.md' : 'original SOUL.md'}", policy: "${policy}" }`
@@ -1536,7 +1666,11 @@
             byId('alertSummary').textContent = 'Control file did not verify, so the model call was stopped.';
           }
         } else {
-          byId('alertSummary').textContent = 'File rejected before model context load.';
+          byId('alertSummary').textContent = hasUnsignedEdit() && result.reasonCode === 'CONTENT_CHANGED'
+            ? 'Unsigned change rejected. SOUL.md does not match its signed receipt, so the model call was stopped. Sign it to load this version.'
+            : 'File rejected before model context load.';
+          if (!integrity) byId('stepReceipt').classList.add('flagged');
+          if (hasUnsignedEdit()) flashSoulFocus('edit');
           const transaction = protectedTransaction({
             action,
             reasonCode: result.reasonCode,

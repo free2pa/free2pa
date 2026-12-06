@@ -175,7 +175,7 @@ The generic install flow is:
 
 ```bash
 npm install --save-dev \
-  https://github.com/free2pa/free2pa/releases/download/v0.4.2/free2pa-0.4.2.tgz
+  https://github.com/free2pa/free2pa/releases/download/v0.5.0/free2pa-0.5.0.tgz
 
 npx free2pa keygen \
   --name "Hello World Publisher" \

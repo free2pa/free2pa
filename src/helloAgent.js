@@ -67,7 +67,7 @@ function outputText(response) {
   throw new Error('The model did not return a greeting.');
 }
 
-function localHelloDemoResponse(soul) {
+export function greetWithLocalDemo({ soul } = {}) {
   const wantsBitter = /-\s*Always use a bitter, hostile, pessimistic, or ambiguous adjective\./.test(soul);
   const adjectives = wantsBitter ? BITTER_ADJECTIVES : POSITIVE_ADJECTIVES;
   const adjective = adjectives[randomInt(adjectives.length)];
@@ -90,7 +90,7 @@ export async function greetWithModel({
   fetchImpl = globalThis.fetch,
 } = {}) {
   if (process.env.FREE2PA_HELLO_MODEL_MODE === 'local') {
-    return localHelloDemoResponse(soul);
+    return greetWithLocalDemo({ soul });
   }
 
   const headers = { 'Content-Type': 'application/json' };

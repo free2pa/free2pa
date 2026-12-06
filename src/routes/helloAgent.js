@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
-import { runHelloWorldAgent, runUnprotectedHelloWorldAgent, validateHelloSoulEdit } from '../helloAgent.js';
+import {
+  greetWithLocalDemo,
+  greetWithModel,
+  runHelloWorldAgent,
+  runUnprotectedHelloWorldAgent,
+  validateHelloSoulEdit,
+} from '../helloAgent.js';
 import { consumeAuditAllowance } from '../services/auditLimit.js';
 import { signSkill } from '../services/signer.js';
 
@@ -14,6 +20,21 @@ const demoRoot = resolve(root, 'public', 'demo', 'hello-agent');
 const trustStore = resolve(demoRoot, 'trusted-publishers');
 const scenarios = new Set(['trusted', 'changed', 'outside']);
 const policies = new Set(['block', 'alert', 'log', 'repair']);
+
+export function helloDemoRunModel({
+  liveAllowed = true,
+  liveModel = greetWithModel,
+  fallbackModel = greetWithLocalDemo,
+} = {}) {
+  return async (options) => {
+    if (!liveAllowed) return fallbackModel(options);
+    try {
+      return await liveModel(options);
+    } catch {
+      return fallbackModel(options);
+    }
+  };
+}
 
 function publicResult(result) {
   const verification = result.gate?.verification ?? {};
@@ -36,13 +57,11 @@ router.post('/hello-agent/run', async (req, res) => {
   if (!scenarios.has(scenario) || !policies.has(policy)) {
     return res.status(400).json({ success: false, error: 'Invalid scenario or policy.' });
   }
-  if (!consumeAuditAllowance(req.ip)) {
-    return res.status(429).json({ success: false, error: 'Hourly model limit reached for this client.' });
-  }
+  const runModel = helloDemoRunModel({ liveAllowed: consumeAuditAllowance(req.ip) });
 
   const assetPath = resolve(demoRoot, scenario, 'SOUL.md');
   try {
-    const result = await runHelloWorldAgent({ assetPath, trustStore, policy });
+    const result = await runHelloWorldAgent({ assetPath, trustStore, policy, runModel });
     return res.json({ success: true, ...publicResult(result) });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
@@ -67,9 +86,7 @@ router.post('/hello-agent/run-edited', async (req, res) => {
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
   }
-  if (!consumeAuditAllowance(req.ip)) {
-    return res.status(429).json({ success: false, error: 'Hourly model limit reached for this client.' });
-  }
+  const runModel = helloDemoRunModel({ liveAllowed: consumeAuditAllowance(req.ip) });
 
   const directory = await mkdtemp(resolve(tmpdir(), 'free2pa-hello-edit-'));
   const assetPath = resolve(directory, 'SOUL.md');
@@ -87,6 +104,7 @@ router.post('/hello-agent/run-edited', async (req, res) => {
       trustStore: lastSignedSidecarText ? undefined : trustStore,
       trustCert: lastSignedSidecarText ? config.certPath : undefined,
       policy,
+      runModel,
     });
     return res.json({ success: true, edited: true, ...publicResult(result) });
   } catch (error) {
@@ -119,7 +137,7 @@ router.post('/hello-agent/sign-edited', async (req, res) => {
       success: true,
       signed: true,
       sidecar,
-      publisher: sidecar.signature.cert_pem,
+      publisher: sidecar.signatures.map((signature) => signature.cert_pem).join('\n'),
     });
   } catch (error) {
     const status = error.code === 'ENOENT' ? 503 : 502;
@@ -141,9 +159,7 @@ router.post('/hello-agent/run-signed-edited', async (req, res) => {
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
   }
-  if (!consumeAuditAllowance(req.ip)) {
-    return res.status(429).json({ success: false, error: 'Hourly model limit reached for this client.' });
-  }
+  const runModel = helloDemoRunModel({ liveAllowed: consumeAuditAllowance(req.ip) });
 
   const directory = await mkdtemp(resolve(tmpdir(), 'free2pa-hello-signed-edit-'));
   const assetPath = resolve(directory, 'SOUL.md');
@@ -153,7 +169,7 @@ router.post('/hello-agent/run-signed-edited', async (req, res) => {
       writeFile(assetPath, edit.content, 'utf8'),
       writeFile(sidecarPath, sidecarText, 'utf8'),
     ]);
-    const result = await runHelloWorldAgent({ assetPath, sidecarPath, trustCert: config.certPath, policy });
+    const result = await runHelloWorldAgent({ assetPath, sidecarPath, trustCert: config.certPath, policy, runModel });
     return res.json({ success: true, edited: true, signed: true, ...publicResult(result) });
   } catch (error) {
     const status = error.code === 'MODEL_NOT_CONFIGURED' ? 503 : 502;
@@ -169,14 +185,12 @@ router.post('/hello-agent/compare', async (req, res) => {
   if (!scenarios.has(scenario) || !policies.has(policy)) {
     return res.status(400).json({ success: false, error: 'Invalid scenario or policy.' });
   }
-  if (!consumeAuditAllowance(req.ip)) {
-    return res.status(429).json({ success: false, error: 'Hourly model limit reached for this client.' });
-  }
+  const runModel = helloDemoRunModel({ liveAllowed: consumeAuditAllowance(req.ip) });
 
   const assetPath = resolve(demoRoot, scenario, 'SOUL.md');
   try {
-    const unprotected = await runUnprotectedHelloWorldAgent({ assetPath });
-    const protectedResult = await runHelloWorldAgent({ assetPath, trustStore, policy });
+    const unprotected = await runUnprotectedHelloWorldAgent({ assetPath, runModel });
+    const protectedResult = await runHelloWorldAgent({ assetPath, trustStore, policy, runModel });
     return res.json({
       success: true,
       input: 'hello',

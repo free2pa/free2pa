@@ -32,6 +32,7 @@ export async function verifyFileForLoad({
   sidecarPath = `${assetPath}${SIDECAR_SUFFIX}`,
   trustStore,
   trustCert,
+  requirePostQuantum,
 }) {
   if (!assetPath) throw new TypeError('assetPath is required.');
   if (!trustStore && !trustCert) {
@@ -63,6 +64,7 @@ export async function verifyFileForLoad({
     trustProfile: 'dev',
     certPath: trustCert ? resolve(trustCert) : undefined,
     trustStoreDir: trustStore ? resolve(trustStore) : undefined,
+    requirePostQuantum,
   });
   const { decision, reasonCode } = decisionFor(verification);
 

@@ -29,6 +29,7 @@ export async function cleanupUploads(files) {
 //   file         (required) — the .md file
 //   sidecar      (required) — the .c2pa.json sidecar
 //   trustProfile (optional) — 'dev' | 'org' | 'public'  (default: 'dev')
+//   requirePostQuantum (optional) — 'true' rejects receipts without a valid ML-DSA signature
 router.post('/verify', upload.fields([
   { name: 'file',    maxCount: 1 },
   { name: 'sidecar', maxCount: 1 },
@@ -61,7 +62,8 @@ router.post('/verify', upload.fields([
       readFile(sidecarFile.path, 'utf-8'),
     ]);
 
-    const result = await verifySkill({ content, sidecarText, trustProfile, certPath });
+    const requirePostQuantum = req.body.requirePostQuantum === 'true' || req.body.requirePostQuantum === true || undefined;
+    const result = await verifySkill({ content, sidecarText, trustProfile, certPath, requirePostQuantum });
     res.json({ ...result, ...loadDecision(result) });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

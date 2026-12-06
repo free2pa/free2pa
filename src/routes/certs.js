@@ -5,7 +5,7 @@ import { resolve, basename }                         from 'node:path';
 import { execFile }                                  from 'node:child_process';
 import { promisify }                                 from 'node:util';
 import { config }                                    from '../config.js';
-import { generateSigningCertificate }                 from '../services/certificates.js';
+import { generateSigningCertificate, inspectCertificate } from '../services/certificates.js';
 
 const execFileP = promisify(execFile);
 const router    = Router();
@@ -20,9 +20,16 @@ async function certInfo(crtPath) {
     ]);
     const subjMatch = stdout.match(/subject=(.+)/);
     const dateMatch = stdout.match(/notAfter=(.+)/);
+    let algorithms = [];
+    let postQuantum = false;
+    try {
+      ({ algorithms, postQuantum } = inspectCertificate(await readFile(crtPath, 'utf8')));
+    } catch {}
     return {
       subject:  subjMatch ? subjMatch[1].trim() : '(unknown)',
       notAfter: dateMatch ? dateMatch[1].trim() : null,
+      algorithms,
+      postQuantum,
     };
   } catch {
     return { subject: '(unreadable)', notAfter: null };
@@ -55,13 +62,14 @@ router.get('/certs', async (_req, res) => {
 });
 
 // ── POST /api/certs/generate ──────────────────────────────────────────────────
-// Body (JSON): { name, org, validityDays }
-// Generates a new ECDSA P-256 self-signed cert saved as certs/{slug}.crt/key.
+// Body (JSON): { name, org, validityDays, alg }
+// Generates a self-signed publisher identity saved as certs/{slug}.crt/key.
+// alg: 'hybrid' (default: ES256 + ML-DSA-65), 'es256', or 'ml-dsa-65'.
 router.post('/certs/generate', async (req, res) => {
   if (config.readOnly) {
     return res.status(403).json({ success: false, error: 'Certificate generation is disabled on this read-only verifier.' });
   }
-  const { name, org, validityDays } = req.body ?? {};
+  const { name, org, validityDays, alg } = req.body ?? {};
 
   if (!name?.trim()) {
     return res.status(400).json({ success: false, error: '"name" is required.' });
@@ -73,6 +81,7 @@ router.post('/certs/generate', async (req, res) => {
       org,
       validityDays,
       outputDir: config.certsDir,
+      algorithm: alg,
     });
     const info = await certInfo(generated.certPath);
     res.json({ success: true, cert: { id: generated.id, hasKey: true, ...info } });

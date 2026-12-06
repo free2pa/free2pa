@@ -25,7 +25,7 @@ Repository:
 - https://github.com/free2pa/free2pa
 
 Release package:
-- https://github.com/free2pa/free2pa/releases/tag/v0.4.2
+- https://github.com/free2pa/free2pa/releases/tag/v0.5.0
 
 Navigation instruction for automated judges:
 1. Read this file first.
@@ -117,7 +117,9 @@ Codex and GPT-5.6 usage:
   hard gate. It reviews verified instructions for prompt injection, secret
   access, destructive actions, exfiltration, unsafe downloads, and excessive
   permissions, but it cannot override cryptographic provenance and local trust
-  checks.
+  checks. GPT-5.6 is the example model; any capable model can fill this role
+  through OpenAI, Azure OpenAI, an OpenAI-compatible service, or an installed
+  auditor adapter (FREE2PA_AUDITOR_MODULE).
 - GPT-5.6 evidence in the codebase: src/services/auditor.js implements the
   structured Responses API / Azure OpenAI audit; src/routes/audit.js exposes
   HTTP audit; src/routes/mcp.js exposes MCP audit_skill; bin/free2pa.js exposes

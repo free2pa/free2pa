@@ -18,6 +18,10 @@ inputs:
     description: Repository-relative path for the JSON verification report
     required: false
     default: free2pa-report.json
+  require-post-quantum:
+    description: Set to "true" to fail receipts that lack a valid ML-DSA post-quantum signature
+    required: false
+    default: "false"
 
 outputs:
   report:
@@ -30,7 +34,7 @@ runs:
     - name: Set up Node.js
       uses: actions/setup-node@v7
       with:
-        node-version: 20
+        node-version: 24
 
     - name: Install Free2PA
       shell: bash
@@ -44,6 +48,7 @@ runs:
         FREE2PA_SCAN_PATH: ${{ inputs.path }}
         FREE2PA_TRUST_STORE: ${{ inputs.trust-store }}
         FREE2PA_REPORT: ${{ inputs.report }}
+        FREE2PA_REQUIRE_PQ: ${{ inputs.require-post-quantum }}
       run: |
         set +e
         node "$GITHUB_ACTION_PATH/bin/free2pa.js" scan \

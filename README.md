@@ -93,6 +93,11 @@ node bin/free2pa.js keygen \
 
 Keep the `.key` private. Share only the `.crt`.
 
+By default the identity holds two keys: classical ES256 (ECDSA P-256) and
+post-quantum ML-DSA-65 (NIST FIPS 204). Every receipt is signed with both. Use
+`--alg es256` or `--alg ml-dsa-65` for an identity with just one of them.
+See [Post-quantum signatures](#post-quantum-signatures).
+
 ### 2. Admit the publisher to this project
 
 ```bash
@@ -249,8 +254,14 @@ Those are intentionally separate. GPT-5.6 can explain prompt injection, secret
 access, destructive actions, and excessive permissions, but it cannot turn a
 failed Free2PA gate into `LOAD`.
 
-GPT-5.6 behavioral auditing requires an OpenAI account with access to
-`gpt-5.6`, or an Azure OpenAI account with a GPT-5.6 deployment. Signing,
+GPT-5.6 is the example model, not a requirement. Any capable model can do
+the behavioral audit: set `OPENAI_MODEL` or `OPENAI_BASE_URL` for another
+OpenAI-compatible model, point `AZURE_OPENAI_DEPLOYMENT` at your own
+deployment, or install an adapter for another provider with
+`FREE2PA_AUDITOR_MODULE` (see [docs/AUDITOR_PROVIDERS.md](docs/AUDITOR_PROVIDERS.md)).
+
+The examples below use an OpenAI account with access to `gpt-5.6`, or an Azure
+OpenAI account with a GPT-5.6 deployment. Signing,
 verification, trust, repair, load gates, MCP, and CI do not require a model
 account.
 
@@ -319,6 +330,38 @@ Free2PA is provided under the Apache License 2.0 on an "AS IS" basis, without
 warranties or conditions of any kind, and with the limitation of liability
 stated in the license.
 
+## Post-quantum signatures
+
+Free2PA signs receipts with ES256, ML-DSA-65, or both. Future quantum
+computers are expected to break ECDSA, which would let an attacker forge a
+receipt for a changed control file. ML-DSA is NIST's post-quantum signature
+standard (FIPS 204). Free2PA only signs; it doesn't encrypt anything, so there
+is no stolen data waiting to be decrypted later. The risk is forged receipts.
+
+| `keygen --alg` | Keys in the identity | Receipt |
+|---|---|---|
+| `hybrid` (default) | ES256 + ML-DSA-65 | Both signatures; either one failing rejects the file |
+| `es256` | ES256 | Classical only |
+| `ml-dsa-65` | ML-DSA-65 (also `ml-dsa-44`, `ml-dsa-87`) | Post-quantum only |
+
+- `sign --alg es256|ml-dsa-65|both` signs with only some of a hybrid identity's keys.
+- `verify`, `scan` and `repair --require-pq` (or `FREE2PA_REQUIRE_PQ=true`)
+  reject receipts that lack a valid ML-DSA signature. The load gate takes
+  `requirePostQuantum: true`, the HTTP verify endpoint takes
+  `requirePostQuantum=true`, and the GitHub Action takes
+  `require-post-quantum: "true"`.
+- Receipts use the `free2pa/0.3.0` format: a `signatures` list, plus the
+  algorithms used named inside the signed claim, so removing one signature is
+  detected. Hybrid receipts also keep an ES256 `signature` field, so older
+  Free2PA versions can still verify them. Older `free2pa/0.2.0` receipts
+  still verify.
+
+ML-DSA needs Node.js 24.7 or newer. Creating ML-DSA keys also needs the OpenSSL
+3.5+ command-line tool. ES256-only identities work on older versions.
+
+This applies to Free2PA's own receipts. Embedded C2PA images signed by other
+tools use whatever algorithms the C2PA specification allows.
+
 ## C2PA relationship
 
 Free2PA is C2PA-style and C2PA-inspired, not a conforming C2PA implementation.
@@ -333,8 +376,8 @@ loads the file.
 
 Prerequisites:
 
-- Node.js 20 or newer
-- OpenSSL on `PATH`
+- Node.js 20 or newer (24.7 or newer for ML-DSA post-quantum signatures)
+- OpenSSL on `PATH` (3.5 or newer to create ML-DSA keys)
 - macOS or Linux
 
 Commands:

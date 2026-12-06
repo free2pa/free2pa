@@ -1,8 +1,15 @@
-import { X509Certificate } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import {
+  algorithmForKey,
+  DEFAULT_KEY_PROFILE,
+  isPostQuantum,
+  KEY_PROFILES,
+  parseCertificates,
+  SIGNATURE_ALGORITHMS,
+} from './algorithms.js';
 
 const execFileP = promisify(execFile);
 
@@ -12,18 +19,42 @@ export function certificateSlug(value) {
     .replace(/^-|-$/g, '');
 }
 
+/**
+ * Describe a certificate file. A publisher identity may bundle several
+ * certificates (for example ES256 + ML-DSA-65); the summary uses the first
+ * certificate's names, the narrowest validity window, and lists every
+ * algorithm.
+ */
 export function inspectCertificate(certPem, now = new Date()) {
-  const certificate = new X509Certificate(certPem);
-  const validFrom = new Date(certificate.validFrom);
-  const validTo = new Date(certificate.validTo);
   const timestamp = now.getTime();
+  const certificates = parseCertificates(certPem).map(({ x509 }) => {
+    const validFrom = new Date(x509.validFrom);
+    const validTo = new Date(x509.validTo);
+    const algorithm = algorithmForKey(x509.publicKey) ?? x509.publicKey.asymmetricKeyType;
+    return {
+      algorithm,
+      postQuantum: isPostQuantum(algorithm),
+      subject: x509.subject,
+      issuer: x509.issuer,
+      fingerprint256: x509.fingerprint256,
+      validFrom: validFrom.toISOString(),
+      validTo: validTo.toISOString(),
+      current: timestamp >= validFrom.getTime() && timestamp <= validTo.getTime(),
+    };
+  });
+  const [first] = certificates;
+  const latestStart = certificates.reduce((a, c) => (c.validFrom > a ? c.validFrom : a), first.validFrom);
+  const earliestEnd = certificates.reduce((a, c) => (c.validTo < a ? c.validTo : a), first.validTo);
   return {
-    subject: certificate.subject,
-    issuer: certificate.issuer,
-    fingerprint256: certificate.fingerprint256,
-    validFrom: validFrom.toISOString(),
-    validTo: validTo.toISOString(),
-    current: timestamp >= validFrom.getTime() && timestamp <= validTo.getTime(),
+    subject: first.subject,
+    issuer: first.issuer,
+    fingerprint256: first.fingerprint256,
+    validFrom: latestStart,
+    validTo: earliestEnd,
+    current: certificates.every((certificate) => certificate.current),
+    algorithms: certificates.map((certificate) => certificate.algorithm),
+    postQuantum: certificates.some((certificate) => certificate.postQuantum),
+    certificates,
   };
 }
 
@@ -83,7 +114,13 @@ export async function generateSigningCertificate({
   outputDir = '.free2pa',
   id,
   overwrite = false,
+  algorithm = DEFAULT_KEY_PROFILE,
 } = {}) {
+  const profileName = String(algorithm || DEFAULT_KEY_PROFILE).toLowerCase();
+  const algorithms = KEY_PROFILES[profileName === 'both' ? 'hybrid' : profileName];
+  if (!algorithms) {
+    throw new Error(`Unknown key algorithm "${algorithm}". Use one of: ${Object.keys(KEY_PROFILES).join(', ')}.`);
+  }
   const commonName = cleanSubjectValue(name, 'Free2PA Publisher');
   const organization = cleanSubjectValue(org, 'Free2PA');
   const slug = certificateSlug(id || commonName);
@@ -124,17 +161,35 @@ export async function generateSigningCertificate({
     'subjectKeyIdentifier = hash',
   ].join('\n');
 
+  // One key and self-signed certificate per algorithm. A hybrid identity
+  // stores both keys in one .key file and both certificates in one .crt file.
+  const parts = algorithms.map((alg) => ({
+    alg,
+    keyPath: resolve(directory, `.free2pa-${slug}-${process.pid}-${alg}.key`),
+    certPath: resolve(directory, `.free2pa-${slug}-${process.pid}-${alg}.crt`),
+  }));
+
   try {
     await writeFile(configPath, config, { mode: 0o600 });
-    await execFileP('openssl', [
-      'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256',
-      '-out', keyPath,
-    ]);
-    await execFileP('openssl', [
-      'req', '-new', '-x509', '-key', keyPath, '-out', certPath,
-      '-days', String(days), '-config', configPath,
-    ]);
-    return { id: slug, keyPath, certPath, validityDays: days };
+    for (const part of parts) {
+      try {
+        await execFileP('openssl', ['genpkey', ...SIGNATURE_ALGORITHMS[part.alg].opensslArgs, '-out', part.keyPath]);
+      } catch (error) {
+        if (isPostQuantum(part.alg)) {
+          throw new Error(`OpenSSL could not create an ${part.alg} key. Post-quantum keys need the OpenSSL 3.5+ command-line tool; upgrade OpenSSL, or use --alg es256 for a classical-only identity. (${error.stderr?.trim() || error.message})`);
+        }
+        throw error;
+      }
+      await execFileP('openssl', [
+        'req', '-new', '-x509', '-key', part.keyPath, '-out', part.certPath,
+        '-days', String(days), '-config', configPath,
+      ]);
+    }
+    const keys = await Promise.all(parts.map((part) => readFile(part.keyPath, 'utf8')));
+    const certs = await Promise.all(parts.map((part) => readFile(part.certPath, 'utf8')));
+    await writeFile(keyPath, keys.map((pem) => pem.trim()).join('\n') + '\n', { mode: 0o600 });
+    await writeFile(certPath, certs.map((pem) => pem.trim()).join('\n') + '\n', { mode: 0o644 });
+    return { id: slug, keyPath, certPath, validityDays: days, algorithms };
   } catch (error) {
     await Promise.all([
       unlink(keyPath).catch(() => {}),
@@ -142,6 +197,9 @@ export async function generateSigningCertificate({
     ]);
     throw error;
   } finally {
-    await unlink(configPath).catch(() => {});
+    await Promise.all([
+      unlink(configPath).catch(() => {}),
+      ...parts.flatMap((part) => [unlink(part.keyPath).catch(() => {}), unlink(part.certPath).catch(() => {})]),
+    ]);
   }
 }
